@@ -4,6 +4,8 @@ import static org.junit.Assert.*;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.AppenderBase;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
 import com.github.xiaoymin.knife4j.spring.configuration.Knife4jAutoConfiguration;
@@ -14,6 +16,7 @@ import com.solo.framework.mts.configuration.SoloFrameworkMybatisPlusAutoConfigur
 import com.solo.framework.web.configuration.web.internation.SoloFrameworkWebInternationAutoConfiguration;
 import com.solo.framework.web.configuration.web.swagger.SoloFrameworkWebSwaggerAutoConfiguration;
 import com.solo.framework.web.controller.SoloFrameworkDefaultController;
+import com.solo.framework.web.filter.HttpRequestLoggingFilter;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.net.HttpURLConnection;
@@ -23,6 +26,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -141,6 +146,47 @@ public class FeatureSwitchIntegrationTest {
             } finally {
                 connection.disconnect();
             }
+        }
+    }
+
+    /**
+     * 默认配置下，实际 HTTP 请求完成后由 Filter 记录日志。
+     *
+     * @throws Exception 应用启动或请求失败时抛出
+     */
+    @Test
+    public void recordsCompletedRequestByDefault() throws Exception {
+        Logger logger = (Logger) LoggerFactory.getLogger(HttpRequestLoggingFilter.class);
+        Level previousLevel = logger.getLevel();
+        CountDownLatch recorded = new CountDownLatch(1);
+        AppenderBase<ILoggingEvent> appender = new AppenderBase<ILoggingEvent>() {
+
+            /**
+             * 等待目标请求的完成日志。
+             *
+             * @param event 日志事件
+             */
+            @Override
+            protected void append(ILoggingEvent event) {
+                if (event.getFormattedMessage().contains("Filter请求完成, uri=/probe")) {
+                    recorded.countDown();
+                }
+            }
+
+        };
+
+        try (ServletWebServerApplicationContext context = start("")) {
+            // 捕获真实服务器处理完业务请求后的日志。
+            logger.setLevel(Level.INFO);
+            appender.start();
+            logger.addAppender(appender);
+            assertEquals(200, status(context, "/probe"));
+            assertTrue(recorded.await(5, TimeUnit.SECONDS));
+        } finally {
+            // 恢复日志配置并关闭收集器。
+            logger.detachAppender(appender);
+            logger.setLevel(previousLevel);
+            appender.stop();
         }
     }
 

@@ -40,11 +40,9 @@ Solo Framework 采用标准的 Spring Boot Starter 接入方式。
 
 ### 框架架构
 
-虚线框表示框架边界，矩形框表示 Starter 模块，模块内部列出主要能力。实线箭头表示必需的模块依赖，虚线箭头表示可选接入或适配，方向由使用方指向被依赖方。模块全名为 `solo-framework-starter-xxx`。
-
 [![Solo Framework 架构，展示八个模块的功能边界和依赖关系](solo-framework.png)](solo-framework.png)
 
-引入一个 Starter 时，Maven 会传递引入它依赖的模块。例如 `crypto` 会引入 `web → core → common`，`rate-limiter` 会同时引入 `web` 与 `redis` 及其基础依赖。`web → mts` 的虚线表示可选的分页响应适配，应用同时引入 mts 后，Web 可将 MyBatis-Plus 的 Page 转换为 PageResponse。
+引入一个 Starter 时，Maven 会传递引入它依赖的模块。例如 `crypto` 会引入 `web → core → common`，`rate-limiter` 会同时引入 `web` 与 `redis` 及其基础依赖。应用同时引入 web 和 mts 后，Web 可将 MyBatis-Plus 的 Page 转换为 PageResponse。
 
 ### 按需引入
 
@@ -109,7 +107,7 @@ Solo Framework 采用标准的 Spring Boot Starter 接入方式。
 
 ## Solo Framework 应用案例
 
-基于 Solo Framework + DeepSeek，仅需一天就能快速开发小程序所需的后端接口。
+基于 Solo Framework 开发的小程序
 
 扫码体验轻点记账小程序。
 
@@ -137,7 +135,7 @@ Solo Framework 采用标准的 Spring Boot Starter 接入方式。
 - 新增 Redis 缓存、分布式锁与事务、方法注解限流、HTTP 自动加解密模块。
 - 新增对象复制、集合处理、时间与百分数计算、AES-GCM、Protostuff 和 Excel 工具。
 - 新增线程池上下文传播、字段脱敏、SQL 执行日志和查询结果限行。
-- 优化请求日志，支持 Filter 模式、正文记录、字段排除及敏感信息过滤。
+- 统一使用 Filter 记录入站请求日志，支持正文记录、字段排除及敏感信息过滤。
 - 优化审计字段更新和枚举校验。
 - 修复国际化默认关闭时仍注册组件、关闭 Swagger 后 Knife4j 页面仍可访问的问题。
 - 完善模块接入文档、架构图和自动化测试。

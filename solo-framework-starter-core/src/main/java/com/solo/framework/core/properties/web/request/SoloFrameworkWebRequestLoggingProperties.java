@@ -12,21 +12,6 @@ import lombok.Data;
 public class SoloFrameworkWebRequestLoggingProperties {
 
     /**
-     * 请求元信息日志入口。
-     */
-    public enum Mode {
-
-        INTERCEPTOR,
-        FILTER
-
-    }
-
-    /**
-     * 日志入口，默认沿用 MVC 拦截器。
-     */
-    private Mode mode = Mode.INTERCEPTOR;
-
-    /**
      * Filter 请求体缓存字节上限，非正值使用 65536。
      */
     private int maxCachedBodyBytes = 65536;

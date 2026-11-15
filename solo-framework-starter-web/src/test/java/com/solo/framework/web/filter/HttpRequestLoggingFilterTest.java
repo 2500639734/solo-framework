@@ -356,55 +356,57 @@ public class HttpRequestLoggingFilterTest {
     }
 
     /**
-     * 真实自动配置按模式注册 Filter，拦截器模式保持原入口。
+     * 默认注册 Filter，并读取请求日志的全部配置项。
      */
     @Test
-    public void selectsFilterThroughConfiguration() {
-        try (AnnotationConfigWebApplicationContext context =
-                new AnnotationConfigWebApplicationContext()) {
-            context.setServletContext(new MockServletContext());
-            context.getEnvironment()
-                    .getPropertySources()
-                    .addFirst(
-                            new org.springframework.core.env.MapPropertySource(
-                                    "test",
-                                    Collections.singletonMap(
-                                            "solo.framework.web.request-logging.mode", "filter")));
-            context.register(
-                    WebConfig.class, SoloFrameworkWebRequestLoggingAutoConfiguration.class);
-            context.refresh();
-            FilterRegistrationBean<?> registration =
-                    context.getBean(
-                            "httpRequestLoggingFilterRegistration", FilterRegistrationBean.class);
-            assertTrue(registration.getFilter() instanceof HttpRequestLoggingFilter);
-            assertTrue(registration.isAsyncSupported());
-            org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
-                    mapping =
-                            context.getBean(
-                                    org.springframework.web.servlet.mvc.method.annotation
-                                            .RequestMappingHandlerMapping.class);
-            Object[] interceptors =
-                    org.springframework.test.util.ReflectionTestUtils.invokeMethod(
-                            mapping, "getAdaptedInterceptors");
-            assertFalse(
-                    Arrays.stream(interceptors)
-                            .map(
-                                    item ->
-                                            item
-                                                            instanceof
-                                                            org.springframework.web.servlet.handler
-                                                                    .MappedInterceptor
-                                                    ? ((org.springframework.web.servlet.handler
-                                                                            .MappedInterceptor)
-                                                                    item)
-                                                            .getInterceptor()
-                                                    : item)
-                            .anyMatch(
-                                    item ->
-                                            item
-                                                    instanceof
-                                                    com.solo.framework.web.interceptor
-                                                            .HttpRequestLoggingInterceptor));
+    public void registersFilterWithDefaultAndCustomSettings() {
+        for (boolean custom : new boolean[] {false, true}) {
+            try (AnnotationConfigWebApplicationContext context =
+                    new AnnotationConfigWebApplicationContext()) {
+                context.setServletContext(new MockServletContext());
+
+                // 为自定义场景准备开关、长度及排除项。
+                if (custom) {
+                    Map<String, Object> values = new HashMap<>();
+                    values.put("solo.framework.web.request-logging.log-user-info", "false");
+                    values.put("solo.framework.web.request-logging.log-request-body", "true");
+                    values.put("solo.framework.web.request-logging.log-response-body", "true");
+                    values.put("solo.framework.web.request-logging.max-body-length", "512");
+                    values.put("solo.framework.web.request-logging.max-cached-body-bytes", "1024");
+                    values.put("solo.framework.web.request-logging.exclude-headers[0]", "X-Test");
+                    values.put("solo.framework.web.request-logging.exclude-params[0]", "privateValue");
+                    values.put("solo.framework.web.request-logging.exclude-uris[0]", "/skip");
+                    context.getEnvironment().getPropertySources().addFirst(
+                            new org.springframework.core.env.MapPropertySource("test", values));
+                }
+                context.register(
+                        WebConfig.class, SoloFrameworkWebRequestLoggingAutoConfiguration.class);
+                context.refresh();
+
+                // 核对 Filter 注册和对应的配置值。
+                FilterRegistrationBean<?> registration = context.getBean(
+                        "httpRequestLoggingFilterRegistration", FilterRegistrationBean.class);
+                assertTrue(registration.getFilter() instanceof HttpRequestLoggingFilter);
+                assertTrue(registration.isAsyncSupported());
+                assertEquals(1, context.getBeansOfType(HttpBodyLoggingAdvice.class).size());
+                SoloFrameworkWebRequestLoggingProperties properties = context
+                        .getBean(SoloFrameworkWebProperties.class).getRequestLogging();
+                assertTrue(properties.isEnabled());
+                assertEquals(! custom, properties.isLogUserInfo());
+                assertEquals(custom, properties.isLogRequestBody());
+                assertEquals(custom, properties.isLogResponseBody());
+                assertEquals(custom ? 512 : 20000, properties.getMaxBodyLength());
+                assertEquals(custom ? 1024 : 65536, properties.getMaxCachedBodyBytes());
+                if (custom) {
+                    assertEquals(Collections.singletonList("X-Test"), properties.getExcludeHeaders());
+                    assertEquals(Collections.singletonList("privateValue"), properties.getExcludeParams());
+                    assertEquals(Collections.singletonList("/skip"), properties.getExcludeUris());
+                } else {
+                    assertTrue(properties.getExcludeHeaders().isEmpty());
+                    assertTrue(properties.getExcludeParams().isEmpty());
+                    assertTrue(properties.getExcludeUris().contains("/doc.html"));
+                }
+            }
         }
     }
 
@@ -416,13 +418,6 @@ public class HttpRequestLoggingFilterTest {
         try (AnnotationConfigWebApplicationContext context =
                 new AnnotationConfigWebApplicationContext()) {
             context.setServletContext(new MockServletContext());
-            context.getEnvironment()
-                    .getPropertySources()
-                    .addFirst(
-                            new org.springframework.core.env.MapPropertySource(
-                                    "test",
-                                    Collections.singletonMap(
-                                            "solo.framework.web.request-logging.mode", "filter")));
             context.register(
                     WebConfig.class,
                     CustomFilterConfig.class,
@@ -436,35 +431,17 @@ public class HttpRequestLoggingFilterTest {
     }
 
     /**
-     * 默认入口及关闭开关保持各自的装配规则。
+     * 总开关关闭时，Filter 和正文 Advice 均不装配。
      */
     @Test
-    public void keepsDefaultModeAndDisableSwitch() {
-        // 默认模式沿用拦截器，不创建 Filter 注册 Bean。
+    public void disablesLoggingWhenConfigured() {
         try (AnnotationConfigWebApplicationContext context =
                 new AnnotationConfigWebApplicationContext()) {
             context.setServletContext(new MockServletContext());
-            context.register(
-                    WebConfig.class, SoloFrameworkWebRequestLoggingAutoConfiguration.class);
-            context.refresh();
-            assertFalse(context.containsBean("httpRequestLoggingFilterRegistration"));
-            assertEquals(
-                    SoloFrameworkWebRequestLoggingProperties.Mode.INTERCEPTOR,
-                    context.getBean(SoloFrameworkWebProperties.class)
-                            .getRequestLogging()
-                            .getMode());
-        }
-
-        // 总开关关闭时，两类入口及正文 Advice 均不装配。
-        try (AnnotationConfigWebApplicationContext context =
-                new AnnotationConfigWebApplicationContext()) {
-            context.setServletContext(new MockServletContext());
-            Map<String, Object> values = new HashMap<>();
-            values.put("solo.framework.web.request-logging.enabled", "false");
-            values.put("solo.framework.web.request-logging.mode", "filter");
-            context.getEnvironment()
-                    .getPropertySources()
-                    .addFirst(new org.springframework.core.env.MapPropertySource("test", values));
+            context.getEnvironment().getPropertySources().addFirst(
+                    new org.springframework.core.env.MapPropertySource(
+                            "test", Collections.singletonMap(
+                                    "solo.framework.web.request-logging.enabled", "false")));
             context.register(
                     WebConfig.class, SoloFrameworkWebRequestLoggingAutoConfiguration.class);
             context.refresh();

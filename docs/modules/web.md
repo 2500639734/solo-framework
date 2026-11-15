@@ -89,7 +89,7 @@ Swagger UI 的默认地址为 `/swagger-ui/index.html`，Knife4j 为 `/doc.html`
 
 ## 配置常用行为
 
-下面的配置可放入 `application.yml`。示例关闭接口文档，启用 Filter 请求日志，并让异常返回对应的 HTTP 状态。
+下面的配置可放入 `application.yml`。示例关闭接口文档，配置请求日志，并让异常返回对应的 HTTP 状态。
 
 ```yaml
 solo:
@@ -106,7 +106,6 @@ solo:
         api-error-code: 500
       request-logging:
         enabled: true
-        mode: filter
         log-user-info: true
         log-request-body: false
         log-response-body: false
@@ -132,7 +131,7 @@ solo:
 | `swagger` | 开关、扫描包、文档标题、版本及联系人 |
 | `fastjson` | 字符集、媒体类型、日期格式、序列化与反序列化特性 |
 | `response` | 响应包装、分页转换、校验字段名和异常 HTTP 状态 |
-| `request-logging` | 日志模式、正文开关、长度限制及字段、路径排除 |
+| `request-logging` | 正文开关、长度限制及字段、路径排除 |
 
 ### 上下文与集成配置
 

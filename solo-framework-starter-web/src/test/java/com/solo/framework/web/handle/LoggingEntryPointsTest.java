@@ -2,11 +2,8 @@ package com.solo.framework.web.handle;
 
 import static org.junit.Assert.*;
 
-import com.solo.framework.core.context.SoloFrameworkUserContextHolder;
 import com.solo.framework.core.properties.web.request.SoloFrameworkWebRequestLoggingProperties;
-import com.solo.framework.core.user.LoginUser;
 import com.solo.framework.web.annotation.NoRequestLogging;
-import com.solo.framework.web.interceptor.HttpRequestLoggingInterceptor;
 import java.util.*;
 import org.junit.Test;
 import org.springframework.core.MethodParameter;
@@ -20,46 +17,9 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerMapping;
 
 /**
- * 验证两种 MVC 日志入口的开关、排除规则、用户信息及请求作用域。
+ * 验证请求和响应正文日志的开关、排除规则及请求作用域。
  */
 public class LoggingEntryPointsTest {
-
-    /**
-     * 拦截器覆盖非控制器处理器、无开始时间、各媒体类型及用户信息开关。
-     *
-     * @throws Exception 方法解析失败时抛出
-     */
-    @Test
-    public void appliesInterceptorLifecycleAndUserOptions() throws Exception {
-        SoloFrameworkWebRequestLoggingProperties config =
-                new SoloFrameworkWebRequestLoggingProperties();
-        config.setExcludeUris(Collections.singletonList("/skip"));
-        HttpRequestLoggingInterceptor interceptor = new HttpRequestLoggingInterceptor(config);
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        MockHttpServletRequest excluded = new MockHttpServletRequest("GET", "/skip");
-        assertTrue(interceptor.preHandle(excluded, response, new Object()));
-        interceptor.afterCompletion(excluded, response, new Object(), null);
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/logged");
-        interceptor.afterCompletion(request, response, new Object(), null);
-        LoginUser<?> previous = SoloFrameworkUserContextHolder.getUser();
-        try {
-            config.setLogUserInfo(false);
-            interceptor.preHandle(request, response, new Object());
-            config.setLogUserInfo(true);
-            SoloFrameworkUserContextHolder.clear();
-            request.setContentType("application/json");
-            interceptor.preHandle(request, response, new Object());
-            LoginUser<Object> user = new LoginUser<>();
-            user.setUserCode("log-user");
-            user.setUserName("日志测试用户");
-            SoloFrameworkUserContextHolder.setUser(user);
-            request.setContentType("application/octet-stream");
-            interceptor.preHandle(request, response, new Object());
-            interceptor.afterCompletion(request, response, new Object(), null);
-        } finally {
-            SoloFrameworkUserContextHolder.setUser(previous);
-        }
-    }
 
     /**
      * 请求和响应 Advice 同时检查当前路径、原处理器、方法与类型注解。

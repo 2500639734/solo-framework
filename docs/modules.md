@@ -100,7 +100,7 @@ Excel 位于 web，Protostuff 位于 common。相关第三方库为 optional 依
 | 功能 | 默认行为 | 启用条件 |
 | --- | --- | --- |
 | Web 接口文档、响应、用户、TraceId、远程调用 | 默认开启 | 按业务需要配置或提供自定义 Bean |
-| 请求日志 | 元信息开启，正文关闭 | 使用 request-logging 配置选择模式和记录内容 |
+| 请求日志 | 元信息开启，正文关闭 | 使用 request-logging 配置选择记录内容 |
 | 国际化 | 默认关闭 | internation.enabled=true，准备消息资源 |
 
 ### 数据库与缓存功能
