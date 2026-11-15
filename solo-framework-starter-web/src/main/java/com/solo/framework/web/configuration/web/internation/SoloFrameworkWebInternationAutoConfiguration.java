@@ -27,8 +27,7 @@ import org.springframework.web.servlet.i18n.SessionLocaleResolver;
         name =
                 SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_INTERNATION_PREFIX
                         + ".enabled",
-        havingValue = "true",
-        matchIfMissing = true)
+        havingValue = "true")
 @AutoConfigureBefore({MessageSourceAutoConfiguration.class, WebMvcAutoConfiguration.class})
 @EnableConfigurationProperties(SoloFrameworkWebInternationProperties.class)
 public class SoloFrameworkWebInternationAutoConfiguration {

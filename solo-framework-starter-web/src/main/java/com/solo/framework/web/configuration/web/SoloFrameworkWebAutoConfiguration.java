@@ -12,6 +12,8 @@ import com.solo.framework.web.user.DefaultSoloFrameworkUser;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
+import javax.servlet.Filter;
+import javax.servlet.http.HttpServletResponse;
 import lombok.Setter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +37,35 @@ public class SoloFrameworkWebAutoConfiguration implements WebMvcConfigurer {
 
     @Setter(onMethod_ = {@Autowired})
     private FastJsonHttpMessageConverter fastJsonHttpMessageConverter;
+
+    /**
+     * 关闭接口文档时屏蔽文档入口，覆盖由静态资源直接提供的 Knife4j 页面。
+     *
+     * @return 文档入口过滤器注册信息
+     */
+    @Bean
+    @ConditionalOnProperty(
+            name =
+                    SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_SWAGGER_PREFIX
+                            + ".enabled",
+            havingValue = "false")
+    public FilterRegistrationBean<Filter> disabledSwaggerFilterRegistration() {
+        // 在静态资源处理前返回 404，避免关闭文档后仍能加载入口页面。
+        FilterRegistrationBean<Filter> registration = new FilterRegistrationBean<>();
+        registration.setFilter(
+                (request, response, chain) ->
+                        ((HttpServletResponse) response)
+                                .sendError(HttpServletResponse.SC_NOT_FOUND));
+        registration.setName("soloDisabledSwagger");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        registration.addUrlPatterns(
+                "/doc.html", "/doc.html/*",
+                "/swagger-ui.html", "/swagger-ui/*",
+                "/swagger-resources", "/swagger-resources/*",
+                "/v2/api-docs", "/v2/api-docs/*",
+                "/v3/api-docs", "/v3/api-docs/*");
+        return registration;
+    }
 
     /**
      * 创建使用 UTF-8 的请求字符编码过滤器。

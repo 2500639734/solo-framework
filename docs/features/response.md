@@ -1,36 +1,31 @@
 # 统一响应
 
-> 说明接口返回值的自动包装规则，以及怎样返回分页数据或自定义结构。
+Web Starter 默认把 Controller 返回值放入 ApiResponse 的 data 字段，并填写业务码、提示、TraceId 和时间戳。接口可以返回普通对象，也可以直接构建 ApiResponse。
 
----
+## 响应格式
 
-
-## 功能说明
-
-`ApiResponseAdvice` 将 Controller 返回值包装为统一响应，通过业务码、提示、数据、链路标识和时间戳表达请求结果。
+普通业务对象对应的响应如下，traceId 和 timestamp 按请求生成。
 
 ```json
 {
   "code": 0,
   "message": "请求成功",
-  "data": {
-    "userName": "张三"
-  },
-  "traceId": "abc-123-def-456",
+  "data": {"userName": "张三"},
+  "traceId": "example-trace-id",
   "timestamp": 1735200000000
 }
 ```
 
-| 字段 | 含义 |
+| 字段 | 说明 |
 |------|------|
 | `code` | 业务状态码，0 表示成功 |
-| `message` | 公开提示，支持国际化 |
-| `data` | 业务数据 |
-| `traceId` | 当前线程链路标识 |
-| `timestamp` | 响应构建时的毫秒时间戳 |
-| `exceptionClass` | 关联异常的类型，异常响应按模型提供 |
+| `message` | 公开提示，开启国际化后可按消息键解析 |
+| `data` | Controller 返回的业务数据 |
+| `traceId` | 当前请求的链路标识 |
+| `timestamp` | 构建响应时的毫秒时间戳 |
+| `exceptionClass` | 异常响应中的异常类型 |
 
-模型中的原始异常消息和 Throwable 使用 Jackson/FastJSON 注解排除序列化。null 字段输出遵守应用 JSON 配置。
+原始异常消息和 Throwable 已设置为忽略序列化。空字段是否输出由 JSON 配置决定。
 
 ## 默认配置
 
@@ -47,11 +42,29 @@ solo:
         api-error-code: 200
 ```
 
-`enabled` 控制正常返回值的统一包装。异常处理的 HTTP 状态通过后三项独立配置，错误业务码仍保存在响应 `code` 中。
+配置前缀为 `solo.framework.web.response`。
+
+### 响应包装
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `enabled` | `true`，开启 | 包装正常返回值，设置 false 后按接口返回值输出 |
+| `wrapper-page` | `true`，开启 | 把 MyBatis-Plus Page 转为 PageResponse，需要同时引入 mts |
+
+### 错误响应
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `show-valid-fail-field` | `false`，关闭 | 校验错误提示中追加字段路径 |
+| `api-not-found-code` | `200` | 请求地址或请求方法错误时的 HTTP 状态 |
+| `api-bad-request-code` | `200` | 参数错误时的 HTTP 状态 |
+| `api-error-code` | `200` | 业务及其他异常时的 HTTP 状态 |
+
+错误的业务码保存在响应 code 中。异常处理使用上述 HTTP 状态配置，enabled 控制正常返回值的包装。
 
 ## 包装规则
 
-| 返回类型 | 处理方式 |
+| 响应类型 | 处理说明 |
 |----------|----------|
 | 普通对象或 null | 构建成功 ApiResponse |
 | String | 包装后编码为 JSON 字符串，以匹配 String 消息转换器 |
@@ -86,7 +99,7 @@ public class UserController {
 }
 ```
 
-需要显式构建统一响应时使用工厂方法。
+业务中也可以直接构建统一响应。
 
 ```java
 ApiResponse<String> success = ApiResponse.success("value");
@@ -125,16 +138,8 @@ public class RawController {
 
 ## 扩展方式
 
-应用可以继承 `ApiResponse` 添加业务字段，并在自定义 `ApiResponseAdvice.beforeBodyWrite` 中生成对应模型。返回自定义 ApiResponseAbstract 子类时沿用原对象，可保留业务构建的状态、数据和元信息。
+应用可以继承 `ApiResponse` 添加业务字段，并在自定义 `ApiResponseAdvice.beforeBodyWrite` 中生成对应模型。自定义 ApiResponseAbstract 子类会直接输出，保留应用填写的状态、数据和其他字段。
 
 自定义 Advice 使用 `@RestControllerAdvice` 注册，默认自动配置按 `ApiResponseAdvice` 类型检查并使用应用实例。分页模型说明见 [mts 模块](../modules/mts.md)，失败响应说明见 [全局异常处理](exceptions.md)。
 
-
----
-
-## 相关文档
-
-- [Web 模块](../modules/web.md)
-- [功能导航](../features.md)
-- [快速开始](../quick-start.md)
-- [返回主文档](../../README.md)
+[Web 模块](../modules/web.md) · [功能导航](../features.md) · [快速开始](../quick-start.md) · [返回主文档](../../README.md)

@@ -1,22 +1,26 @@
 # 参数校验
 
-> 支持分组、集合和枚举校验，也可以在业务方法中主动校验参数。
-
----
-
+Web Starter 已引入 Bean Validation。在模型字段上声明约束，在接口参数上添加 @Valid 或 @Validated，即可校验请求内容。
 
 ## 功能说明
 
-web 集成 Bean Validation，模型字段使用 `javax.validation.constraints` 约束，接口通过 `@Validated` 或 `@Valid` 触发校验，失败由统一异常处理器转换为响应。
+校验规则写在字段或方法参数的注解中。接口通过 `@Validated` 或 `@Valid` 触发校验，失败时默认返回业务码 -5。
 
-| 入口 | 用途 |
-|------|------|
-| `CreateGroup` | 创建场景约束 |
-| `UpdateGroup` | 更新场景约束 |
-| `QueryGroup` | 查询场景约束 |
-| `ValidationList<T>` | 集合及元素的级联校验 |
-| `@EnumPattern` | 枚举项或枚举 getter 值校验 |
-| `ValidatorUtils` | 方法内主动校验及条件异常 |
+### 校验分组
+
+| 功能 | 使用入口 |
+| --- | --- |
+| 创建场景约束 | `CreateGroup` |
+| 更新场景约束 | `UpdateGroup` |
+| 查询场景约束 | `QueryGroup` |
+
+### 集合、枚举与业务校验
+
+| 功能 | 使用入口 |
+| --- | --- |
+| 集合及元素的级联校验 | `ValidationList<T>` |
+| 枚举项或枚举 getter 值校验 | `@EnumPattern` |
+| 方法内主动校验及条件异常 | `ValidatorUtils` |
 
 ## 基础与分组校验
 
@@ -79,7 +83,7 @@ public List<UserRequest> createBatch(
 }
 ```
 
-集合自身和元素上的约束应使用当前接口选择的分组。
+集合自身和元素上的约束应使用当前接口选择的分组。需要让方法参数上的 `@NotEmpty` 等约束执行时，在 Controller 类上添加 `@Validated(CreateGroup.class)`，启用 Spring 方法校验。
 
 ## 枚举校验
 
@@ -114,7 +118,7 @@ private Integer userType;
 
 ## 程序化校验
 
-ValidatorUtils 在调用时从框架上下文获取 Validator，支持显式分组。
+ValidatorUtils 在调用时从框架上下文获取 Validator，支持分组。
 
 ```java
 ValidatorUtils.validate(request, CreateGroup.class);
@@ -122,7 +126,7 @@ ValidatorUtils.isTrue(duplicate, UserErrorCode.USER_ALREADY_EXISTS);
 ValidatorUtils.isNull(user, UserErrorCode.USER_NOT_FOUND);
 ```
 
-| 方法 | 抛出异常的条件 |
+| 使用入口 | 抛出异常的条件 |
 |------|----------------|
 | `isTrue` | 条件为 true |
 | `isFalse` | 条件为 false |
@@ -132,12 +136,4 @@ ValidatorUtils.isNull(user, UserErrorCode.USER_NOT_FOUND);
 
 条件方法使用应用的 IErrorCode，支持消息占位参数。`validate` 的约束失败使用业务码 `-5`。校验错误的字段名显示和国际化配置见 [全局异常处理](exceptions.md)。
 
-
----
-
-## 相关文档
-
-- [Web 模块](../modules/web.md)
-- [功能导航](../features.md)
-- [快速开始](../quick-start.md)
-- [返回主文档](../../README.md)
+[Web 模块](../modules/web.md) · [功能导航](../features.md) · [快速开始](../quick-start.md) · [返回主文档](../../README.md)

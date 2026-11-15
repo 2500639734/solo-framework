@@ -1,8 +1,6 @@
 # 快速开始
 
-> 从引入依赖开始，配置并运行第一个接口。
-
----
+下面使用 Web Starter 创建一个返回统一 JSON 响应的接口。
 
 ## 前置要求
 
@@ -13,11 +11,9 @@
 | 构建工具 | Maven `3.6.0` |
 | 框架依赖 | 应用配置的 Maven 仓库中已提供 `com.solo.framework` 对应版本 |
 
-使用框架源码时，先按 [源码构建与安装](testing.md)完成本地 Maven 安装。
-
 ## 步骤 1 引入依赖
 
-已有 Spring Boot 项目可在 POM 中合并以下配置。示例使用框架当前版本 `1.0.0`。
+下面给出一个 Web 应用的完整 POM，使用框架 `1.0.0`。已有 Spring Boot 项目可直接添加其中的 Starter 依赖。
 
 ```xml
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -77,7 +73,7 @@ solo:
     version: 1.0.0
 ```
 
-Web Starter 自动装配接口文档、JSON 转换器、统一响应与异常处理、用户和链路过滤器、请求日志及远程客户端。国际化通过独立开关启用。
+Web Starter 自动装配接口文档、JSON 转换器、统一响应与异常处理、用户和链路过滤器、请求日志及远程客户端。需要按语言解析消息键时，设置 `solo.framework.web.internation.enabled=true`。
 
 ## 步骤 3 编写接口
 
@@ -164,18 +160,20 @@ GET http://localhost:8080/hello?name=Solo
 
 ## 继续接入
 
-| 需要的能力 | 文档 |
-|------------|------|
+### 数据与并发
+
+| 功能 | 使用文档 |
+| --- | --- |
 | 数据库、分页、逻辑删除和 SQL 日志 | [mts 模块](modules/mts.md) |
 | Redis 客户端与缓存 | [redis 模块](modules/redis.md) |
 | 分布式锁与事务 | [lock 模块](modules/lock.md) |
 | 注解限流 | [rate-limiter 模块](modules/rate-limiter.md) |
+
+### 接口协议与 Web 配置
+
+| 功能 | 使用文档 |
+| --- | --- |
 | HTTP 自动加解密 | [crypto 模块](modules/crypto.md) |
 | 其他 Web 配置和扩展 | [Web 模块](modules/web.md) |
 
-## 相关文档
-
-- [模块总览](modules.md)
-- [功能导航](features.md)
-- [测试与覆盖率](testing.md)
-- [返回主文档](../README.md)
+[模块总览](modules.md) · [功能导航](features.md) · [测试验证结果](testing.md) · [返回主文档](../README.md)

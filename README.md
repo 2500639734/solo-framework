@@ -46,41 +46,61 @@ Solo Framework 采用标准的 Spring Boot Starter 接入方式。
 
 引入一个 Starter 时，Maven 会传递引入它依赖的模块。例如 `crypto` 会引入 `web → core → common`，`rate-limiter` 会同时引入 `web` 与 `redis` 及其基础依赖。`web → mts` 的虚线表示可选的分页响应适配，应用同时引入 mts 后，Web 可将 MyBatis-Plus 的 Page 转换为 PageResponse。
 
-<details>
-<summary>查看精简模块依赖图</summary>
-
-[![Solo Framework 模块依赖，箭头从使用方指向直接依赖](docs/assets/solo-framework-modules.png)](docs/assets/solo-framework-modules.png)
-
-</details>
-
 ### 按需引入
 
 下表列出应用 POM 中直接声明的模块，传递依赖由 Maven 引入。各模块统一使用 `com.solo.framework` groupId 和相同版本。
 
-| 需要的能力 | 直接引入的 Starter 后缀 | 接入条件与使用文档 |
-|------------|------------------------|--------------------|
+#### 基础工具与上下文
+
+| 功能 | 引入模块 | 接入说明 |
+| --- | --- | --- |
 | 通用工具 | `common` | [按需调用工具方法](docs/modules/common.md) |
-| 配置、上下文与线程池工具 | `core` | [单独使用时注册框架根配置，线程池显式配置](docs/modules/core.md) |
+| 配置、上下文与线程池工具 | `core` | [单独使用时注册框架根配置，线程池通过 Java 配置注册](docs/modules/core.md) |
+
+#### Web 接口
+
+| 功能 | 引入模块 | 接入说明 |
+| --- | --- | --- |
 | Web API | `web` | [Spring MVC 应用，包含根配置入口](docs/modules/web.md) |
+| HTTP 请求解密与响应加密 | `crypto` | [应用提供 HttpCryptoProvider，通过接口注解启用](docs/modules/crypto.md) |
+
+#### 数据库与缓存
+
+| 功能 | 引入模块 | 接入说明 |
+| --- | --- | --- |
 | Web API 与数据库 | `web`、`mts` | [提供数据源连接配置，可复用已有 DataSource](docs/modules/mts.md) |
 | Web API 与 Redis 缓存 | `web`、`redis` | [应用提供 RedissonClient](docs/modules/redis.md) |
+
+#### 并发控制
+
+| 功能 | 引入模块 | 接入说明 |
+| --- | --- | --- |
 | 分布式锁内执行事务 | `lock` | [应用提供 RedissonClient 与 PlatformTransactionManager](docs/modules/lock.md) |
 | 方法注解限流 | `rate-limiter` | [应用提供 RedissonClient，通过 Spring 代理调用方法](docs/modules/rate-limiter.md) |
-| HTTP 请求解密与响应加密 | `crypto` | [应用提供 HttpCryptoProvider，通过接口注解启用](docs/modules/crypto.md) |
 
 `mts`、`redis`、`lock` 的非 Web 组合接入方式见 [core 根配置注册](docs/modules/core.md#配置接入)。Excel 和 Protostuff 工具所需的可选依赖见对应模块文档。
 
-架构图的可编辑源文件见 [架构图源文件](docs/assets/solo-framework-architecture.html)，在浏览器中打开后可点击模块进入使用文档。
-
 ## 框架模块说明
 
-| 模块 | 主要功能 | 使用说明 |
-|------|----------|----------|
+### 基础模块
+
+| 模块 | 功能 | 使用文档 |
+| --- | --- | --- |
 | `solo-framework-starter-common` | 常用工具库、对象复制、集合处理、日志、时间、AES-GCM 和 Protostuff | [通用基础工具](docs/modules/common.md) |
 | `solo-framework-starter-core` | 框架配置、运行时上下文、环境查询、表达式和线程池工具 | [核心配置与上下文](docs/modules/core.md) |
+
+### 应用集成模块
+
+| 模块 | 功能 | 使用文档 |
+| --- | --- | --- |
 | `solo-framework-starter-web` | Swagger/Knife4j、FastJSON2、统一响应、异常处理、参数校验、请求日志、TraceId、国际化、远程调用和 Excel | [Web 开发](docs/modules/web.md) |
 | `solo-framework-starter-mts` | MyBatis-Plus、数据源、分页、审计字段、乐观锁、逻辑删除、SQL 日志和查询限行 | [数据访问](docs/modules/mts.md) |
 | `solo-framework-starter-redis` | Redis 缓存、集合、消息、计数、GEO、有序集合和程序化限流 | [Redis 基础功能](docs/modules/redis.md) |
+
+### 功能扩展模块
+
+| 模块 | 功能 | 使用文档 |
+| --- | --- | --- |
 | `solo-framework-starter-lock` | 分布式锁与事务模板，事务结束后释放锁 | [分布式锁与事务](docs/modules/lock.md) |
 | `solo-framework-starter-rate-limiter` | 通过方法注解配置 Redis 限流 | [注解限流](docs/modules/rate-limiter.md) |
 | `solo-framework-starter-crypto` | HTTP 请求自动解密、响应自动加密和协议自定义 | [HTTP 自动加解密](docs/modules/crypto.md) |
@@ -99,7 +119,7 @@ Solo Framework 采用标准的 Spring Boot Starter 接入方式。
 
 从引入依赖、配置应用到编写第一个接口，见[快速开始](docs/quick-start.md)。
 
-需要查询某项功能的配置时，可以从[功能导航](docs/features.md)进入对应文档。单元测试、集成测试和源码构建方式见[测试与覆盖率](docs/testing.md)。
+需要查询某项功能的配置时，可以从[功能导航](docs/features.md)进入对应文档。各模块的测试场景和覆盖率见[测试验证结果](docs/testing.md)。
 
 ## 版本信息
 
@@ -109,6 +129,25 @@ Solo Framework 采用标准的 Spring Boot Starter 接入方式。
 | Java | `8` |
 | Spring Boot | `2.5.7` |
 | Maven | `3.6.0` |
+
+## 版本更新日志
+
+### v1.0.1
+
+- 新增 Redis 缓存、分布式锁与事务、方法注解限流、HTTP 自动加解密模块。
+- 新增对象复制、集合处理、时间与百分数计算、AES-GCM、Protostuff 和 Excel 工具。
+- 新增线程池上下文传播、字段脱敏、SQL 执行日志和查询结果限行。
+- 优化请求日志，支持 Filter 模式、正文记录、字段排除及敏感信息过滤。
+- 优化审计字段更新和枚举校验。
+- 修复国际化默认关闭时仍注册组件、关闭 Swagger 后 Knife4j 页面仍可访问的问题。
+- 完善模块接入文档、架构图和自动化测试。
+
+### v1.0.0
+
+- 提供 common、core、web、mts 基础 Starter 和统一配置。
+- 集成 Swagger / Knife4j、FastJSON2、统一响应、异常处理、参数校验和国际化。
+- 提供用户上下文、TraceId 透传、请求日志及 RestTemplate 远程调用。
+- 集成 MyBatis-Plus 数据源、分页查询、审计字段、乐观锁和逻辑删除。
 
 ## 开源协议
 

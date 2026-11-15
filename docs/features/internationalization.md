@@ -1,17 +1,12 @@
 # 国际化
 
-> 配置消息文件和语言切换，使响应及校验提示使用对应语言。
-
----
-
-
-## 功能说明
-
-国际化开启后，框架装配 `MessageSource`、`LocaleResolver` 和语言切换接口，统一响应与校验提示按当前区域解析消息。
+启用国际化后，响应和校验提示可按请求语言从消息资源中读取。应用通过消息文件维护中文、英文等不同语言的提示。
 
 ## 配置说明
 
-国际化默认关闭，启用示例如下。
+配置前缀为 `solo.framework.web.internation`。
+
+消息键解析默认关闭。需要按语言读取消息资源时，在 application.yml 中显式设置 enabled=true。
 
 ```yaml
 solo:
@@ -28,15 +23,22 @@ solo:
         locale: zh_CN
 ```
 
+### 启用与语言选择
+
 | 配置项 | 默认值 | 说明 |
-|--------|--------|------|
-| `enabled` | `false` | 国际化装配及消息解析开关 |
-| `base-names` | 示例中的三个资源路径 | classpath 消息资源名，省略扩展名 |
-| `encoding` | `UTF-8` | 资源编码 |
+| --- | --- | --- |
+| `enabled` | `false`，关闭 | 开启后注册框架消息源、语言解析器和切换接口，并启用消息键解析 |
 | `locale-resolver` | `SESSION` | SESSION 或 COOKIE |
 | `locale` | `Locale.CHINA` | 默认语言区域 |
 
-应用提供 MessageSource 或 LocaleResolver Bean 时使用应用实例。
+### 消息资源
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `base-names` | 示例中的三个资源路径 | classpath 消息资源名，省略扩展名 |
+| `encoding` | `UTF-8` | 资源编码 |
+
+未填写 enabled 或设为 false 时，框架国际化组件关闭，响应提示保持原文。开启后，应用提供 MessageSource 或 LocaleResolver Bean 时使用应用实例。
 
 ## 消息资源
 
@@ -92,21 +94,13 @@ GET http://localhost:8080/solo-framework/set-locale?lang=en-US
 
 ## 消息工具
 
-| 方法 | 用途 |
-|------|------|
-| `SoloFrameworkMessageUtil.getInternationMessage(key)` | 解析消息键，未命中时使用原键 |
-| `getInternationMessage(key, fallback)` | 提供缺省提示 |
-| `getInternationPlaceholdersMessage(key, attributes)` | 解析消息后替换 `{属性名}` |
-| `replacePlaceholders(text, attributes)` | 仅执行属性占位替换 |
+| 功能 | 使用入口 |
+| --- | --- |
+| 解析消息键，未命中时使用原键 | `SoloFrameworkMessageUtil.getInternationMessage(key)` |
+| 提供缺省提示 | `getInternationMessage(key, fallback)` |
+| 解析消息后替换 `{属性名}` | `getInternationPlaceholdersMessage(key, attributes)` |
+| 仅执行属性占位替换 | `replacePlaceholders(text, attributes)` |
 
 关闭国际化时消息工具返回调用方提供的原提示或缺省值。校验约束的属性参与占位符处理，例如长度范围和字段提示。
 
-
----
-
-## 相关文档
-
-- [Web 模块](../modules/web.md)
-- [功能导航](../features.md)
-- [快速开始](../quick-start.md)
-- [返回主文档](../../README.md)
+[Web 模块](../modules/web.md) · [功能导航](../features.md) · [快速开始](../quick-start.md) · [返回主文档](../../README.md)

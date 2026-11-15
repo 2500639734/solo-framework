@@ -1,24 +1,24 @@
 # 全局异常处理
 
-> 说明框架如何处理异常，以及怎样自定义业务错误码和异常日志。
-
----
-
-
-## 功能说明
-
-`ApiResponseAdvice` 捕获参数、路由、业务及其他异常，构建统一失败响应。响应业务码和 HTTP 状态分别表达业务结果与传输状态。
+Web Starter 自动处理参数、路由、业务及其他异常。应用可定义自己的业务错误码、错误提示和异常日志级别。
 
 ## 内置异常映射
 
+### 请求与参数异常
+
 | 异常 | 业务码 | 默认日志级别 |
-|------|--------|--------------|
+| --- | --- | --- |
 | `IErrorHttpNoFoundException` | `-3` | WARN |
 | `HttpRequestMethodNotSupportedException` | `-4` | 未指定精确类型时使用 ERROR |
 | `MethodArgumentNotValidException` | `-5` | WARN |
 | `ConstraintViolationException` | `-5` | 未指定精确类型时使用 ERROR |
 | `MissingServletRequestParameterException` | `-6` | 未指定精确类型时使用 ERROR |
 | `HttpMessageNotReadableException` | `-6` | WARN |
+
+### 业务与系统异常
+
+| 异常 | 业务码 | 默认日志级别 |
+| --- | --- | --- |
 | `IErrorException` | 异常携带的业务码 | WARN |
 | 其他 Throwable | `-1` | ERROR |
 
@@ -26,15 +26,27 @@
 
 ## 内置业务码
 
-| 枚举 | 业务码 | 默认中文提示 |
-|------|--------|--------------|
+### 通用结果
+
+| 枚举 | 业务码 | 默认提示 |
+| --- | --- | --- |
 | `SUCCESS` | `0` | 请求成功 |
 | `ERROR` | `-1` | 服务器错误, 请联系运维人员处理 |
 | `ERROR_REQUEST_REPEAT` | `-2` | 服务器繁忙, 请稍后重试 |
+
+### 接口与参数错误
+
+| 枚举 | 业务码 | 默认提示 |
+| --- | --- | --- |
 | `ERROR_REQUEST_URI_INVALID` | `-3` | 请求地址无效 |
 | `ERROR_REQUEST_WAY_INVALID` | `-4` | 请求方式错误 |
 | `ERROR_REQUEST_PARAMS_INVALID` | `-5` | 请求参数缺失或无效 |
 | `ERROR_REQUEST_PARAMS_FORMAT_INVALID` | `-6` | 请求参数格式不符合要求 |
+
+### 远程调用错误
+
+| 枚举 | 业务码 | 默认提示 |
+| --- | --- | --- |
 | `ERROR_REQUEST_REQUEST_FAIL` | `-7` | 请求远程调用失败 |
 | `ERROR_REQUEST_NETWORK_CONNECTION_FAIL` | `-8` | 请求网络连接失败 |
 
@@ -85,7 +97,7 @@ if (user == null) {
 }
 ```
 
-IErrorException 支持显式 code/message、IErrorCode、原因异常以及消息占位参数。传入消息参数的重载使用 MessageFormat。
+IErrorException 支持直接传入 code/message、IErrorCode、原因异常以及消息占位参数。传入消息参数的重载使用 MessageFormat。
 
 ## HTTP 状态与校验提示
 
@@ -128,12 +140,4 @@ public class CustomApiResponseAdvice extends ApiResponseAdvice {
 
 应用可重写异常处理或日志方法。加解密请求的正文转换及校验错误使用固定公开消息，框架日志仅记录异常类型，协议说明见 [crypto 模块](../modules/crypto.md)。
 
-
----
-
-## 相关文档
-
-- [Web 模块](../modules/web.md)
-- [功能导航](../features.md)
-- [快速开始](../quick-start.md)
-- [返回主文档](../../README.md)
+[Web 模块](../modules/web.md) · [功能导航](../features.md) · [快速开始](../quick-start.md) · [返回主文档](../../README.md)

@@ -1,25 +1,12 @@
 # JSON 与字段脱敏
 
-> 配置 JSON 的日期格式、空值处理和读写特性，并通过注解设置字段脱敏。
-
----
-
-
-## 功能说明
-
-web 默认在 MVC 消息转换器列表前部注册 `FastJsonHttpMessageConverter`，通过 `FastJsonConfig` 配置 JSON 读写，并组合字段脱敏过滤器。
+Web Starter 默认使用 FastJSON2 读写 JSON。日期格式、字符集和空字段输出可在配置文件中调整，字符串脱敏通过字段或 getter 上的注解选择。
 
 ## 默认配置
 
-| 配置项 | 默认值 |
-|--------|--------|
-| HTTP 字符集 | `UTF-8` |
-| JSON 字符集 | `UTF-8` |
-| 日期格式 | `yyyy-MM-dd HH:mm:ss` |
-| 媒体类型 | `application/json` |
-| 序列化特性 | `prettyFormat` |
-| 反序列化特性 | `fieldBased`、`supportArrayToBean` |
-| null 字段 | 使用默认省略策略 |
+配置前缀为 `solo.framework.web.fastjson`。
+
+null 字段默认省略。需要输出 null 时，在 writer-features 中添加 writeNulls。
 
 ```yaml
 solo:
@@ -39,6 +26,22 @@ solo:
 ```
 
 `http-chart-set` 和 `chart-set` 为框架现有配置字段名。未配置或集合为空时使用默认值。特性名称首字母转换为大写后，对应 FastJSON2 的 Feature 枚举项。
+
+### 字符集与媒体类型
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `http-chart-set` | `UTF-8` | HTTP 消息默认字符集 |
+| `chart-set` | `UTF-8` | JSON 编解码字符集 |
+| `supported-media-types` | `[application/json]` | 转换器支持的媒体类型 |
+
+### 日期与读写特性
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `date-format` | `yyyy-MM-dd HH:mm:ss` | 默认日期格式 |
+| `writer-features` | `[prettyFormat]` | 写出 JSON 时的特性集合 |
+| `reader-features` | `[fieldBased, supportArrayToBean]` | 读取 JSON 时的特性集合 |
 
 ## 自定义读写策略
 
@@ -79,7 +82,7 @@ public class AccountResponse {
 
 输入 `1234567890` 输出为 `12******90`。默认保留前后各四个字符，保留长度之和大于等于文本长度时全部遮盖。长度按 Unicode 码点计算，负保留长度在创建规则时拒绝。
 
-默认 FastJSON 转换器使用 SensitiveFormatFilter，Jackson 根据注解使用 SensitiveFormatSerializer。直接调用 FastJSON API 时可显式选择过滤器。
+默认 FastJSON 转换器使用 SensitiveFormatFilter，Jackson 根据注解使用 SensitiveFormatSerializer。直接调用 FastJSON API 时可选择过滤器。
 
 ```java
 String text = JSON.toJSONString(response, new SensitiveFormatFilter());
@@ -87,7 +90,7 @@ String text = JSON.toJSONString(response, new SensitiveFormatFilter());
 
 ## 多格式日期读取
 
-`FlexibleLocalDateTimeDeserializer` 可通过字段注解显式启用，支持以下输入格式。
+`FlexibleLocalDateTimeDeserializer` 可通过字段注解启用，支持以下输入格式。
 
 - `yyyy-MM-dd HH:mm:ss`
 - `yyyy-MM-dd HH:mm:ss.SSS`
@@ -115,12 +118,4 @@ public class TimeRequest {
 
 该读取器按声明格式解析，格式均不匹配时报告时间格式错误。HTTP 日志中的字段排除见 [请求日志](request-logging.md)。
 
-
----
-
-## 相关文档
-
-- [Web 模块](../modules/web.md)
-- [功能导航](../features.md)
-- [快速开始](../quick-start.md)
-- [返回主文档](../../README.md)
+[Web 模块](../modules/web.md) · [功能导航](../features.md) · [快速开始](../quick-start.md) · [返回主文档](../../README.md)

@@ -1,22 +1,26 @@
 # 用户与链路上下文
 
-> 在请求中获取当前用户和 TraceId，并将 TraceId 传递到日志和远程调用。
-
----
-
+Web Starter 默认在每次请求中设置用户和 TraceId。业务代码、响应、数据库审计和日志可以读取同一份上下文，请求结束后自动清理。
 
 ## 功能说明
 
-框架使用两个 Servlet Filter 管理请求作用域。用户过滤器先执行，链路过滤器随后执行，日志及业务处理可读取已建立的上下文。
+框架使用两个 Servlet Filter 管理每次请求的上下文。用户过滤器先执行，链路过滤器随后执行，日志及业务处理可读取已建立的上下文。
 
-| 组件 | 用途 |
-|------|------|
-| `ISoloFrameworkUser` | 应用提供当前登录用户 |
-| `LoginUser` | 用户标识、名称、租户标识及附加数据 |
-| `SoloFrameworkUserContextHolder` | 当前线程用户 |
-| `ISoloFrameworkTraceId` | 应用选择请求的链路标识 |
-| `SoloFrameworkTraceIdContextHolder` | 当前线程 TraceId |
-| `RestTemplateTraceIdInterceptor` | 出站请求的 X-Request-Id 透传 |
+### 用户信息
+
+| 功能 | 使用入口 | 使用说明 |
+| --- | --- | --- |
+| 用户解析 | `ISoloFrameworkUser` | 应用提供当前登录用户 |
+| 用户数据模型 | `LoginUser` | 用户标识、名称、租户标识及附加数据 |
+| 用户信息读取 | `SoloFrameworkUserContextHolder` | 当前线程用户 |
+
+### 链路标识
+
+| 功能 | 使用入口 | 使用说明 |
+| --- | --- | --- |
+| 链路标识解析 | `ISoloFrameworkTraceId` | 应用选择请求的链路标识 |
+| 链路标识读取 | `SoloFrameworkTraceIdContextHolder` | 当前线程 TraceId |
+| 出站链路透传 | `RestTemplateTraceIdInterceptor` | 出站请求的 X-Request-Id 透传 |
 
 ## 默认配置
 
@@ -32,7 +36,13 @@ solo:
         enable-trace-id-propagation: true
 ```
 
-用户及链路开关控制各自过滤器装配，remote 的透传开关控制框架 RestTemplate 拦截器。
+| 配置项 | 默认值 | 说明 |
+|--------|--------|------|
+| `solo.framework.web.user.enabled` | `true`，开启 | 注册用户解析器和用户过滤器 |
+| `solo.framework.web.trace.enabled` | `true`，开启 | 注册 TraceId 解析器和过滤器 |
+| `solo.framework.web.remote.enable-trace-id-propagation` | `true`，开启 | 为框架 RestTemplate 添加 TraceId 透传 |
+
+将对应开关设为 false 可关闭该项自动配置。自定义解析器通过下面的 Bean 方式提供。
 
 ## 用户解析
 
@@ -106,12 +116,4 @@ LoginUser<?> user = SoloFrameworkUserContextHolder.getUser();
 
 Filter 请求日志在同步或异步完成时使用请求保存的 MDC 快照。应用的其他异步任务按自己的执行器配置传播上下文。
 
-
----
-
-## 相关文档
-
-- [Web 模块](../modules/web.md)
-- [功能导航](../features.md)
-- [快速开始](../quick-start.md)
-- [返回主文档](../../README.md)
+[Web 模块](../modules/web.md) · [功能导航](../features.md) · [快速开始](../quick-start.md) · [返回主文档](../../README.md)

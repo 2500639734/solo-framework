@@ -1,8 +1,6 @@
-# Redis 基础能力
+# Redis 缓存
 
-> 通过应用的 RedissonClient 操作缓存、集合、消息和计数，并支持程序化限流。
-
----
+`solo-framework-starter-redis` 基于 Redisson，提供对象缓存、集合、计数、发布订阅、有序集合和程序化限流。业务中注入 `RedisUtils` 即可使用。
 
 ## 引入依赖
 
@@ -14,38 +12,25 @@
 </dependency>
 ```
 
-## 功能说明
+模块使用 Redisson 3.17.7，传递引入 `core` 和 `common`。Web 应用同时引入 `web`。非 Web 应用先完成 [core 配置接入](core.md#配置接入)。
 
-redis 依赖 core，使用 Redisson `3.17.7`。应用提供 `RedissonClient` 后，自动配置创建可注入的 `RedisUtils`。
+## 配置 Redis 连接
 
-| 能力 | 主要方法 |
-|------|----------|
-| 对象缓存 | `setCacheObject`、`getCacheObject`、`deleteObject`、`isExistsObject` |
-| 条件写入 | `setObjectIfAbsent`、`setObjectIfExists` |
-| 过期时间 | Duration 写入、`setCacheObjectAt`、`expire`、`getTimeToLive` |
-| List / Set | 批量写入、追加、完整读取、List 范围读取 |
-| Map | 单字段及多字段读写、字段集合、批量删除 |
-| 原子计数 | `setAtomicValue`、`getAtomicValue`、`incrAtomicValue`、`decrAtomicValue` |
-| 发布订阅 | `publish`、`subscribe` |
-| 键扫描 | `keys`、`deleteKeys`、`hasKey` |
-| GEO | `batchDeleteGeo` |
-| 有序集合 | 成员及分数、范围、排名、计数、过期和同步或异步删除 |
-| 程序化限流 | `rateLimiter` |
-
-`RedisUtils.getClient()` 返回应用提供的客户端，供需要原生 Redisson 能力的场景使用。
-
-## 默认配置
+在 `application.yml` 中填写 Redis 地址。
 
 ```yaml
+app:
+  redis:
+    address: redis://127.0.0.1:6379
+    password: ${REDIS_PASSWORD:}
+
 solo:
   framework:
     redis:
       enabled: true
 ```
 
-该开关控制 RedisUtils 的自动装配。应用提供自己的 `RedisUtils` Bean 时，自动配置使用应用实例。连接地址、认证、拓扑、Codec 和客户端关闭由应用管理。
-
-下面展示单节点客户端配置，连接参数从应用环境读取。
+`app.redis` 是下面配置类读取的应用配置。已经使用 Redisson Starter 的应用可直接复用已有的 `RedissonClient`。
 
 ```java
 import org.redisson.Redisson;
@@ -56,15 +41,15 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 /**
- * 应用的 Redis 客户端配置。
+ * Redis 客户端配置。
  */
 @Configuration
 public class RedisConfiguration {
 
     /**
-     * 创建由 Spring 管理的 Redisson 客户端。
+     * 创建随应用关闭的 Redis 客户端。
      *
-     * @param environment 应用环境
+     * @param environment 应用配置
      * @return Redis 客户端
      */
     @Bean(destroyMethod = "shutdown")
@@ -72,78 +57,164 @@ public class RedisConfiguration {
         Config config = new Config();
         config.useSingleServer()
                 .setAddress(environment.getRequiredProperty("app.redis.address"));
-
-        // 配置了密码时再启用客户端认证。
         String password = environment.getProperty("app.redis.password");
-        if (password != null && ! password.isEmpty()) {
+        if (password != null && !password.isEmpty()) {
             config.useSingleServer().setPassword(password);
         }
-
         return Redisson.create(config);
     }
 
 }
 ```
 
-```yaml
-app:
-  redis:
-    address: redis://127.0.0.1:6379
-    password: ${REDIS_PASSWORD:}
-```
+框架检测到 `RedissonClient` 后自动创建 `RedisUtils`。连接方式、集群拓扑和 Codec 使用该客户端的设置。
 
-其中 `app.redis` 属于示例应用配置。已有 Redisson Starter 或客户端配置的应用可以直接复用对应 Bean。非 Web 应用的根属性注册见 [core 模块](core.md)。
-
-## 对象与 TTL
-
-以下片段中的 `redis` 为注入的 RedisUtils。
+## 写入和读取缓存
 
 ```java
-redis.setCacheObject("example:item:1", "value", Duration.ofMinutes(5));
-String value = redis.getCacheObject("example:item:1");
-boolean created = redis.setObjectIfAbsent(
-        "example:item:2", "value", Duration.ofSeconds(30));
-boolean updated = redis.setObjectIfExists(
-        "example:item:2", "changed", Duration.ofSeconds(30));
+import com.solo.framework.redis.util.RedisUtils;
+import java.time.Duration;
+import org.springframework.stereotype.Service;
 
-// 原子写入并按 Unix 秒级绝对时间过期。
-redis.setCacheObjectAt("example:item:3", "value", Instant.now().plusSeconds(60).getEpochSecond());
+/**
+ * 用户昵称缓存。
+ */
+@Service
+public class UserNameCache {
+
+    private final RedisUtils redis;
+
+    /**
+     * 注入缓存工具。
+     *
+     * @param redis 缓存工具
+     */
+    public UserNameCache(RedisUtils redis) {
+        this.redis = redis;
+    }
+
+    /**
+     * 缓存昵称，有效期五分钟。
+     *
+     * @param userId 用户标识
+     * @param name 昵称
+     */
+    public void save(long userId, String name) {
+        redis.setCacheObject("user:name:" + userId, name, Duration.ofMinutes(5));
+    }
+
+    /**
+     * 读取昵称。
+     *
+     * @param userId 用户标识
+     * @return 昵称，缓存不存在时为 null
+     */
+    public String get(long userId) {
+        return redis.getCacheObject("user:name:" + userId);
+    }
+
+}
 ```
 
-Duration 对象写入及条件写入使用毫秒精度，TTL 至少一毫秒。`getTimeToLive` 返回 Redis 毫秒剩余寿命值。保留旧 TTL 的 `setCacheObject(key, value, true)` 使用 Redis 6 及以上的原生命令。绝对过期写入通过原子批次同时提交值与过期时间。
+## 配置项与默认行为
 
-## 集合与消息
+### 缓存工具开关
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `solo.framework.redis.enabled` | `true`，开启 | 检测到 RedissonClient 时自动创建 RedisUtils |
+
+### 示例连接配置
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `app.redis.address` | 示例中必填 | 上述配置类使用的 Redis 连接地址 |
+| `app.redis.password` | 示例中为空 | 上述配置类使用的连接密码 |
+
+设置 `enabled=false` 可关闭 RedisUtils 的自动创建。应用声明自己的 RedisUtils Bean 时，框架使用该实例。Redis 客户端的创建和关闭由应用配置负责。
+
+## 缓存与过期时间
+
+下面的 `redis` 为注入的 RedisUtils。
 
 ```java
-redis.setCacheList("example:list", Arrays.asList("a", "b"));
-List<String> values = redis.getCacheListRange("example:list", 0, 1);
-redis.setCacheMapValue("example:map", "field", "value");
-redis.zSetAdd("example:sorted", 10, "member");
-List<Double> scores = redis.getZSetMemberScores(
-        "example:sorted", Arrays.asList("member", "missing"));
-
-redis.subscribe("example:events", String.class, message -> handleMessage(message));
-redis.publish("example:events", "changed");
+redis.setCacheObject("item:1", "value");
+redis.setCacheObject("item:2", "value", Duration.ofSeconds(30));
+redis.setCacheObject("item:2", "changed", true);
+redis.setCacheObjectAt("item:3", "value", Instant.now().plusSeconds(60).getEpochSecond());
+boolean created = redis.setObjectIfAbsent("item:4", "value", Duration.ofMinutes(1));
+boolean updated = redis.setObjectIfExists("item:4", "changed", Duration.ofMinutes(1));
+long remainingMillis = redis.getTimeToLive("item:2");
+redis.deleteObject("item:1");
 ```
 
-有序集合范围下标包含首尾位置，排名从零开始，批量分数结果与输入顺序一致，缺少成员的位置为空。异步写入和删除由客户端提交，调用方在需要时协调完成时机。
+### 写入与条件更新
 
-键扫描重载的 `limit` 为正数时限制收集数量，非正值表示不限数量。键监听器沿用 Redisson 的原生能力，Redis 的键空间事件配置由应用按监听类型启用。
+| 使用入口 | 使用说明 |
+| --- | --- |
+| `setCacheObject(key, value)` | 写入值并清除原有过期时间 |
+| `setCacheObject(key, value, duration)` | 写入值并设置毫秒精度的有效期，至少一毫秒 |
+| `setCacheObject(key, value, true)` | 更新值并保留原过期时间，需要 Redis 6 或以上 |
+| `setObjectIfAbsent` | 键不存在时写入，成功返回 true |
+| `setObjectIfExists` | 键存在时更新，成功返回 true |
+
+### 过期时间
+
+| 使用入口 | 使用说明 |
+| --- | --- |
+| `setCacheObjectAt` | 原子写入并设置 Unix 秒级绝对过期时间 |
+| `getTimeToLive` | 返回 Redis 的毫秒剩余寿命值，-1 表示永久，-2 表示键不存在 |
+
+## 集合、计数和消息
+
+```java
+redis.setCacheList("notice:list", Arrays.asList("a", "b"));
+List<String> notices = redis.getCacheListRange("notice:list", 0, 1);
+redis.setCacheMapValue("profile:1", "name", "Solo");
+redis.zSetAdd("ranking", 10, "user:1");
+long views = redis.incrAtomicValue("article:1:views");
+
+redis.subscribe("notice:topic", String.class, message -> handleNotice(message));
+redis.publish("notice:topic", "changed");
+```
+
+`handleNotice` 为应用收到消息后的处理方法。
+
+### 集合操作
+
+| 功能 | 使用入口 |
+| --- | --- |
+| List | `setCacheList`、`addCacheList`、`getCacheList`、`getCacheListRange` |
+| Set | `setCacheSet`、`addCacheSet`、`getCacheSet` |
+| Map | `setCacheMap`、`getCacheMap`、`setCacheMapValue`、`getCacheMapValue`、`getMultiCacheMapValue` |
+
+### 计数与消息
+
+| 功能 | 使用入口 |
+| --- | --- |
+| 计数 | `setAtomicValue`、`getAtomicValue`、`incrAtomicValue`、`decrAtomicValue` |
+| 消息 | `publish`、`subscribe` |
+
+### 有序集合、键和 GEO
+
+| 功能 | 使用入口 |
+| --- | --- |
+| 有序集合 | `zSetAdd`、`getZSetMembers`、`getZSetMembersReversed`、`getZSetMemberRank`、`getZSetMemberScores` |
+| 键扫描 | `keys(pattern)`、`keys(pattern, limit)`、`deleteKeys(pattern)` |
+| GEO 删除 | `batchDeleteGeo` |
+
+List 和有序集合的范围包含首尾下标，排名从零开始。批量读取分数时，结果顺序与输入成员一致，缺失成员的位置为空。`setCacheList` 会追加列表元素。
+
+扫描时 `limit` 大于零表示返回条数上限，非正值表示收集全部匹配键。使用键监听器时，需要按 Redisson 监听类型配置 Redis 键空间通知。
 
 ## 程序化限流
 
 ```java
-long available = redis.rateLimiter("example:quota", RateType.OVERALL, 10, 60);
+long remaining = redis.rateLimiter("quota:query", RateType.OVERALL, 10, 60);
 ```
 
-配额和窗口秒数均需要大于零。成功返回可用令牌数，失败返回 `-1`。首次调用确定该键的 Redisson 限流配置，后续配额调整及生命周期通过客户端公共 API 管理。方法注解方式见 [注解限流模块](rate-limiter.md)。
+该调用每次申请一个令牌，每 60 秒最多通过 10 次。成功返回剩余令牌数，申请失败返回 -1。配额和窗口秒数均需大于零。同一个键使用首次初始化时的规则，调整现有键的规则可通过 `redis.getClient().getRateLimiter(key)` 操作。
 
+使用方法注解限流时，接入 [rate-limiter 模块](rate-limiter.md)。原生 Redisson 能力可通过 `redis.getClient()` 调用。
 
----
-
-## 相关文档
-
-- [快速开始](../quick-start.md)
-- [模块总览](../modules.md)
-- [功能导航](../features.md)
-- [返回主文档](../../README.md)
+[模块总览](../modules.md) · [快速开始](../quick-start.md) · [返回首页](../../README.md)
