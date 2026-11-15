@@ -3,12 +3,15 @@ package com.solo.framework.web.configuration.web;
 import com.alibaba.fastjson2.support.spring.http.converter.FastJsonHttpMessageConverter;
 import com.solo.framework.core.constant.SoloFrameworkPropertiesPrefixConstant;
 import com.solo.framework.core.properties.web.SoloFrameworkWebProperties;
-import com.solo.framework.web.trace.ISoloFrameworkTraceId;
-import com.solo.framework.web.trace.DefaultSoloFrameworkTraceId;
-import com.solo.framework.web.user.DefaultSoloFrameworkUser;
 import com.solo.framework.core.user.ISoloFrameworkUser;
 import com.solo.framework.web.filter.SoloFrameworkTraceIdFilter;
 import com.solo.framework.web.filter.SoloFrameworkUserFilter;
+import com.solo.framework.web.trace.DefaultSoloFrameworkTraceId;
+import com.solo.framework.web.trace.ISoloFrameworkTraceId;
+import com.solo.framework.web.user.DefaultSoloFrameworkUser;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Objects;
 import lombok.Setter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,10 +26,9 @@ import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.web.filter.CharacterEncodingFilter;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Objects;
-
+/**
+ * Web 字符编码、用户及链路过滤器自动配置。
+ */
 @Configuration
 @EnableConfigurationProperties({SoloFrameworkWebProperties.class})
 public class SoloFrameworkWebAutoConfiguration implements WebMvcConfigurer {
@@ -34,9 +36,15 @@ public class SoloFrameworkWebAutoConfiguration implements WebMvcConfigurer {
     @Setter(onMethod_ = {@Autowired})
     private FastJsonHttpMessageConverter fastJsonHttpMessageConverter;
 
+    /**
+     * 创建使用 UTF-8 的请求字符编码过滤器。
+     *
+     * @return 使用 UTF-8 的字符编码过滤器
+     */
     @Bean
     @ConditionalOnMissingBean(CharacterEncodingFilter.class)
     public CharacterEncodingFilter characterEncodingFilter() {
+        // 统一请求字符编码后交由容器管理过滤器。
         CharacterEncodingFilter encodingFilter = new CharacterEncodingFilter();
         encodingFilter.setEncoding(StandardCharsets.UTF_8.name());
         encodingFilter.setForceEncoding(true);
@@ -45,56 +53,101 @@ public class SoloFrameworkWebAutoConfiguration implements WebMvcConfigurer {
 
     /**
      * 默认用户信息实现
+     *
+     * @return 默认登录用户解析器
      */
     @Bean
     @ConditionalOnMissingBean(ISoloFrameworkUser.class)
-    @ConditionalOnProperty(name = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_USER_PREFIX + ".enabled", havingValue = "true", matchIfMissing = true)
+    @ConditionalOnProperty(
+            name =
+                    SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_USER_PREFIX
+                            + ".enabled",
+            havingValue = "true",
+            matchIfMissing = true)
     public ISoloFrameworkUser defaultSoloFrameworkUser() {
         return new DefaultSoloFrameworkUser();
     }
 
     /**
      * 用户信息过滤器注册, 优先级高于 TraceId 过滤器, 确保用户信息先被设置
+     *
+     * @param soloFrameworkUserProvider 当前方法使用的 soloFrameworkUserProvider
+     * @return 包含用户解析器和顺序信息的过滤器注册信息
      */
     @Bean
-    @ConditionalOnProperty(name = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_USER_PREFIX + ".enabled", havingValue = "true", matchIfMissing = true)
-    public FilterRegistrationBean<SoloFrameworkUserFilter> userFilterRegistrationBean(ObjectProvider<ISoloFrameworkUser> soloFrameworkUserProvider) {
-        FilterRegistrationBean<SoloFrameworkUserFilter> registrationBean = new FilterRegistrationBean<>();
+    @ConditionalOnProperty(
+            name =
+                    SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_USER_PREFIX
+                            + ".enabled",
+            havingValue = "true",
+            matchIfMissing = true)
+    public FilterRegistrationBean<SoloFrameworkUserFilter> userFilterRegistrationBean(
+            ObjectProvider<ISoloFrameworkUser> soloFrameworkUserProvider) {
+        // 仅在用户解析器可用时配置过滤器及其请求顺序。
+        FilterRegistrationBean<SoloFrameworkUserFilter> registrationBean =
+                new FilterRegistrationBean<>();
         ISoloFrameworkUser soloFrameworkUser = soloFrameworkUserProvider.getIfAvailable();
+
         if (Objects.nonNull(soloFrameworkUser)) {
             registrationBean.setFilter(new SoloFrameworkUserFilter(soloFrameworkUser));
             registrationBean.addUrlPatterns("/*");
             registrationBean.setOrder(Ordered.HIGHEST_PRECEDENCE);
         }
+
         return registrationBean;
     }
 
     /**
      * 默认TraceId实现
+     *
+     * @return 默认链路标识解析器
      */
     @Bean
     @ConditionalOnMissingBean(ISoloFrameworkTraceId.class)
-    @ConditionalOnProperty(name = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_TRACE_PREFIX + ".enabled", havingValue = "true", matchIfMissing = true)
+    @ConditionalOnProperty(
+            name =
+                    SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_TRACE_PREFIX
+                            + ".enabled",
+            havingValue = "true",
+            matchIfMissing = true)
     public ISoloFrameworkTraceId defaultSoloFrameworkTraceId() {
         return new DefaultSoloFrameworkTraceId();
     }
 
     /**
      * TraceId过滤器注册
+     *
+     * @param soloFrameworkTraceIdProvider 当前方法使用的 soloFrameworkTraceIdProvider
+     * @return 包含链路解析器和顺序信息的过滤器注册信息
      */
     @Bean
-    @ConditionalOnProperty(name = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_TRACE_PREFIX + ".enabled", havingValue = "true", matchIfMissing = true)
-    public FilterRegistrationBean<SoloFrameworkTraceIdFilter> traceIdFilterRegistrationBean(ObjectProvider<ISoloFrameworkTraceId> soloFrameworkTraceIdProvider) {
-        FilterRegistrationBean<SoloFrameworkTraceIdFilter> registrationBean = new FilterRegistrationBean<>();
+    @ConditionalOnProperty(
+            name =
+                    SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_TRACE_PREFIX
+                            + ".enabled",
+            havingValue = "true",
+            matchIfMissing = true)
+    public FilterRegistrationBean<SoloFrameworkTraceIdFilter> traceIdFilterRegistrationBean(
+            ObjectProvider<ISoloFrameworkTraceId> soloFrameworkTraceIdProvider) {
+        // 按当前链路解析器创建过滤器，并设置上下文清理作用域。
+        FilterRegistrationBean<SoloFrameworkTraceIdFilter> registrationBean =
+                new FilterRegistrationBean<>();
         ISoloFrameworkTraceId soloFrameworkTraceId = soloFrameworkTraceIdProvider.getIfAvailable();
+
         if (Objects.nonNull(soloFrameworkTraceId)) {
             registrationBean.setFilter(new SoloFrameworkTraceIdFilter(soloFrameworkTraceId));
             registrationBean.addUrlPatterns("/*");
             registrationBean.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         }
+
         return registrationBean;
     }
 
+    /**
+     * 将当前配置的消息转换器加入 MVC 转换器链。
+     *
+     * @param converters 当前方法使用的 converters
+     */
     @Override
     public void configureMessageConverters(List<HttpMessageConverter<?>> converters) {
         converters.add(0, fastJsonHttpMessageConverter);

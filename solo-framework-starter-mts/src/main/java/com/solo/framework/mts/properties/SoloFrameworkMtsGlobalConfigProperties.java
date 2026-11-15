@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import lombok.Data;
 
 /**
- * MyBatis Plus 全局配置
+ * MyBatis Plus 全局配置。
  */
 @Data
 public class SoloFrameworkMtsGlobalConfigProperties {

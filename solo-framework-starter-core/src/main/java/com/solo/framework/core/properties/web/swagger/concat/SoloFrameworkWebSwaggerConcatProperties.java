@@ -4,8 +4,12 @@ import com.solo.framework.core.constant.SoloFrameworkPropertiesPrefixConstant;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+/**
+ * 接口文档展示的联系信息。
+ */
 @Data
-@ConfigurationProperties(prefix = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_SWAGGER_CONCAT_PREFIX)
+@ConfigurationProperties(
+        prefix = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_SWAGGER_CONCAT_PREFIX)
 public class SoloFrameworkWebSwaggerConcatProperties {
 
     /**

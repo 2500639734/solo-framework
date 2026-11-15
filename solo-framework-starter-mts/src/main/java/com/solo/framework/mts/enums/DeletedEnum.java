@@ -4,7 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
- * 删除标记枚举（0 未删除，1 已删除）
+ * 删除标记枚举（0 未删除，1 已删除）。
  */
 @AllArgsConstructor
 @Getter

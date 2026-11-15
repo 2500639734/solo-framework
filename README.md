@@ -1,187 +1,119 @@
 # Solo Framework
 
-> 🚀 **专为云原生时代设计的 Spring Boot 轻量级开发框架**  
-> 非侵入式 · Starter 接入 · 按需引入 · 开箱即用
+Solo Framework 是一款用于快速构建 Spring Boot 应用程序的框架，简化了 Web 开发中的常用配置，并针对常用中间件提供统一的接入方式，让使用者可以更专注于业务逻辑。
 
----
+## Solo Framework 设计理念
 
-## 📖 框架简介
+### 为什么需要 Solo Framework
 
-Solo Framework 是一款轻量、非侵入式的 Spring Boot 开发框架，旨在简化 Web 应用开发，让开发者专注业务逻辑。
+随着云原生架构的普及，Kubernetes 等基础设施已逐步接管了 Spring Cloud 所解决的服务治理与运维问题。在这种背景下，开发者基于 Spring Boot 就可以快速构建应用。
 
-**核心设计理念**：
-- ✅ **标准 Starter 接入**：引入一个依赖，极少配置即可开发
-- ✅ **非侵入式**：不强制绑定项目结构，灵活可控
-- ✅ **按需引入**：模块化设计，只引入需要的功能
-- ✅ **开箱即用**：预置最佳实践，无需重复配置
+尽管 Spring Boot 已经简化了大量配置，实际开发中仍有一些重复工作需要处理。
 
----
+- **API 文档集成**。集成 Swagger、Knife4j，并处理文档扫描、页面信息等配置。
+- **统一响应规范**。定义接口返回结构、业务错误码和全局异常处理方式。
+- **参数校验**。处理分组校验、集合参数、枚举值和校验错误提示。
+- **JSON 返回规范**。统一日期格式、空字段处理和字段脱敏规则。
+- **MyBatis-Plus 配置**。整合数据源、分页、逻辑删除、乐观锁和审计字段填充。
+- **日志与上下文**。在请求中设置用户信息和 TraceId，记录调用日志，并在请求结束后清理。
 
-## 💡 设计理念
+### 核心理念
 
-### 为什么需要 Solo Framework？
+Solo Framework 将这些常用配置和处理方式封装为 Spring Boot Starter。使用者引入需要的模块，完成少量配置后，就可以开始编写业务代码。
 
-在云原生架构下，Kubernetes 等基础设施已接管了 Spring Cloud 的服务治理与运维职责。开发者只需基于 Spring Boot 即可快速构建应用，但仍存在以下痛点：
+框架也保留了自定义配置和实现的方式，例如使用应用自己的用户解析器、Redis 客户端、事务管理器和加解密协议。
 
-| 痛点场景 | 传统方式 | Solo Framework |
-|---------|---------|---------------|
-| **API 文档集成** | 手动集成 Swagger/Knife4j，需处理兼容性 | 开箱即用，自动集成双 UI |
-| **统一响应规范** | 从零搭建异常处理、返回结构、错误码体系 | 预置统一 ApiResponse + 全局异常处理 |
-| **参数校验增强** | 需手写分组校验、集合校验、枚举校验逻辑 | 内置增强校验（分组/集合/枚举）|
-| **JSON 返回规范** | 日期格式、空值处理缺乏统一标准 | 统一序列化策略，可灵活配置 |
-| **MyBatis Plus 配置** | 配置项繁多，需手动整合 | 一键引入，自动配置 |
-| **TraceId 链路追踪** | 需手写 Filter + 拦截器传播逻辑 | 全局自动注入与透传 |
-| **国际化支持** | 需配置 MessageSource + Resolver | 统一配置，一键开启 |
+### 与其它开发平台的差异
 
-### 与传统快速开发平台的差异
+常见的快速开发平台集成了 CRUD、权限管理、代码生成器、流程引擎、定时任务等功能，通常以完整项目的方式交付。
 
-市面上快速开发平台通常提供：
-- ✔ CRUD 权限管理、代码生成器、流程引擎、定时任务等
+Solo Framework 采用标准的 Spring Boot Starter 接入方式。
 
-**但存在的问题**：
-- ❌ **强侵入性**：需下载完整项目并在其架构上开发
-- ❌ **灵活性差**：绑定特定技术栈与项目结构
-- ❌ **维护成本高**：升级困难，难以剥离业务逻辑
+| 项目 | 快速开发平台 | Solo Framework |
+|------|--------------|----------------|
+| 接入方式 | 下载项目模板，在模板上继续开发 | 在应用中引入 Starter 依赖 |
+| 项目结构 | 沿用平台的项目结构 | 使用应用自己的包结构和业务模型 |
+| 功能选择 | 根据平台提供的模块进行调整 | 按需要组合 Starter |
+| 升级方式 | 合并平台代码或迁移项目 | 更新对应依赖版本 |
 
-**Solo Framework 的差异化优势**：
+## Solo Framework 架构图
 
-| 对比维度 | 传统快速开发平台 | Solo Framework |
-|---------|---------------|---------------|
-| 接入方式 | 下载项目模板，基于模板开发 | 标准 Starter 依赖引入 |
-| 侵入性 | 强绑定项目结构与技术栈 | 非侵入，不限制项目结构 |
-| 灵活性 | 难以剥离框架逻辑 | 模块化，按需引入 |
-| 学习成本 | 需理解平台完整架构 | 符合 Spring Boot 规范 |
-| 升级维护 | 依赖平台版本同步 | 独立版本，按需升级 |
+### 框架架构
 
----
+虚线框表示框架边界，矩形框表示 Starter 模块，模块内部列出主要能力。实线箭头表示必需的模块依赖，虚线箭头表示可选接入或适配，方向由使用方指向被依赖方。模块全名为 `solo-framework-starter-xxx`。
 
-## 🏗️ 架构设计
+[![Solo Framework 架构，展示八个模块的功能边界和依赖关系](solo-framework.png)](solo-framework.png)
 
-![Solo Framework 架构图](solo-framework.png)
+引入一个 Starter 时，Maven 会传递引入它依赖的模块。例如 `crypto` 会引入 `web → core → common`，`rate-limiter` 会同时引入 `web` 与 `redis` 及其基础依赖。`web → mts` 的虚线表示可选的分页响应适配，应用同时引入 mts 后，Web 可将 MyBatis-Plus 的 Page 转换为 PageResponse。
 
-### 核心模块
+<details>
+<summary>查看精简模块依赖图</summary>
 
-| 模块 | 职责 | 必选/可选 |
-|------|------|----------|
-| **solo-framework-starter-common** | 通用工具类（Hutool 等）与基础定义 | ✅ 必选（被其他模块依赖）|
-| **solo-framework-starter-core** | 配置体系、上下文、TraceId、运行时信息 | ✅ 必选（核心基础）|
-| **solo-framework-starter-web** | Web 开发全家桶（Swagger/Knife4j、FastJSON2、统一响应、全局异常、参数校验、TraceId、国际化、远程调用） | ⭐ 推荐（Web 应用首选）|
-| **solo-framework-starter-mts** | MyBatis Plus 自动配置 | ⚙️ 可选（需要 ORM 时引入）|
+[![Solo Framework 模块依赖，箭头从使用方指向直接依赖](docs/assets/solo-framework-modules.png)](docs/assets/solo-framework-modules.png)
 
-详细模块说明请参考：[📦 模块说明](docs/modules.md)
+</details>
 
----
+### 按需引入
 
-## 🚀 应用案例
+下表列出应用 POM 中直接声明的模块，传递依赖由 Maven 引入。各模块统一使用 `com.solo.framework` groupId 和相同版本。
 
-基于 **Solo Framework + DeepSeek**，仅需 **一天** 即可完成小程序后端接口开发：
+| 需要的能力 | 直接引入的 Starter 后缀 | 接入条件与使用文档 |
+|------------|------------------------|--------------------|
+| 通用工具 | `common` | [按需调用工具方法](docs/modules/common.md) |
+| 配置、上下文与线程池工具 | `core` | [单独使用时注册框架根配置，线程池显式配置](docs/modules/core.md) |
+| Web API | `web` | [Spring MVC 应用，包含根配置入口](docs/modules/web.md) |
+| Web API 与数据库 | `web`、`mts` | [提供数据源连接配置，可复用已有 DataSource](docs/modules/mts.md) |
+| Web API 与 Redis 缓存 | `web`、`redis` | [应用提供 RedissonClient](docs/modules/redis.md) |
+| 分布式锁内执行事务 | `lock` | [应用提供 RedissonClient 与 PlatformTransactionManager](docs/modules/lock.md) |
+| 方法注解限流 | `rate-limiter` | [应用提供 RedissonClient，通过 Spring 代理调用方法](docs/modules/rate-limiter.md) |
+| HTTP 请求解密与响应加密 | `crypto` | [应用提供 HttpCryptoProvider，通过接口注解启用](docs/modules/crypto.md) |
 
-<p align="center">
-  <a href="tapBill.png">
-    <img src="tapBill.png" alt="轻点记账小程序" width="300" />
-  </a>
-</p>
+`mts`、`redis`、`lock` 的非 Web 组合接入方式见 [core 根配置注册](docs/modules/core.md#配置接入)。Excel 和 Protostuff 工具所需的可选依赖见对应模块文档。
 
-**扫码体验**（小程序二维码）👇
+架构图的可编辑源文件见 [架构图源文件](docs/assets/solo-framework-architecture.html)，在浏览器中打开后可点击模块进入使用文档。
 
----
+## 框架模块说明
 
-## 📚 快速开始
+| 模块 | 主要功能 | 使用说明 |
+|------|----------|----------|
+| `solo-framework-starter-common` | 常用工具库、对象复制、集合处理、日志、时间、AES-GCM 和 Protostuff | [通用基础工具](docs/modules/common.md) |
+| `solo-framework-starter-core` | 框架配置、运行时上下文、环境查询、表达式和线程池工具 | [核心配置与上下文](docs/modules/core.md) |
+| `solo-framework-starter-web` | Swagger/Knife4j、FastJSON2、统一响应、异常处理、参数校验、请求日志、TraceId、国际化、远程调用和 Excel | [Web 开发](docs/modules/web.md) |
+| `solo-framework-starter-mts` | MyBatis-Plus、数据源、分页、审计字段、乐观锁、逻辑删除、SQL 日志和查询限行 | [数据访问](docs/modules/mts.md) |
+| `solo-framework-starter-redis` | Redis 缓存、集合、消息、计数、GEO、有序集合和程序化限流 | [Redis 基础功能](docs/modules/redis.md) |
+| `solo-framework-starter-lock` | 分布式锁与事务模板，事务结束后释放锁 | [分布式锁与事务](docs/modules/lock.md) |
+| `solo-framework-starter-rate-limiter` | 通过方法注解配置 Redis 限流 | [注解限流](docs/modules/rate-limiter.md) |
+| `solo-framework-starter-crypto` | HTTP 请求自动解密、响应自动加密和协议自定义 | [HTTP 自动加解密](docs/modules/crypto.md) |
 
-### 1️⃣ 引入依赖
+模块依赖和组合方式见[模块总览](docs/modules.md)。各模块的配置和使用示例分别放在对应文档中。
 
-```xml
-<dependency>
-    <groupId>com.solo.framework</groupId>
-    <artifactId>solo-framework-starter-web</artifactId>
-    <version>${solo-framework.version}</version>
-</dependency>
-```
+## Solo Framework 应用案例
 
-### 2️⃣ 启动项目
+基于 Solo Framework + DeepSeek，仅需一天就能快速开发小程序所需的后端接口。
 
-启动后控制台输出以下日志，即可直接开始业务开发：
+扫码体验轻点记账小程序。
 
-```
-Solo Framework Start Success! applicationName: null(建议配置), serverPort: 8080, contextPath: /
-Swagger UI 接口文档地址: [http://localhost:8080/swagger-ui/index.html]
-Knife4j UI 接口文档地址: [http://localhost:8080/doc.html]
-```
+![轻点记账小程序](tapBill.png)
 
-### 3️⃣ 编写第一个接口
+## 快速开始
 
-```java
-@RestController
-public class HelloController {
+从引入依赖、配置应用到编写第一个接口，见[快速开始](docs/quick-start.md)。
 
-    @GetMapping("/hello")
-    public String hello(@RequestParam String name) {
-        return "Hello, " + name;
-    }
-}
-```
+需要查询某项功能的配置时，可以从[功能导航](docs/features.md)进入对应文档。单元测试、集成测试和源码构建方式见[测试与覆盖率](docs/testing.md)。
 
-**访问接口**：`http://localhost:8080/hello?name=Solo`
+## 版本信息
 
-**返回结果**（框架自动包装为统一 ApiResponse）：
-```json
-{
-  "code": 0,
-  "message": "请求成功",
-  "data": "Hello, Solo",
-  "traceId": "abc-123-def",
-  "timestamp": 1735200000000
-}
-```
+| 项目 | 版本 |
+|------|------|
+| Solo Framework | `1.0.0` |
+| Java | `8` |
+| Spring Boot | `2.5.7` |
+| Maven | `3.6.0` |
 
-🎯 **更多快速开始示例**，请参考：[⚡ 快速开始指南](docs/quick-start.md)
+## 开源协议
 
----
+本项目基于 Apache License 2.0 开源协议。
 
-## 🛠️ 核心功能
+## 参与项目
 
-| 功能模块 | 说明 | 默认状态 |
-|---------|------|---------|
-| **接口文档（Swagger/Knife4j）** | 自动生成双 UI 文档，支持自定义配置 | ✅ 默认开启 |
-| **统一响应包装** | 自动包装为 `ApiResponse`，支持自定义扩展 | ✅ 默认开启 |
-| **全局异常处理** | 统一捕获并返回标准错误响应 | ✅ 默认开启 |
-| **参数校验增强** | 分组校验、集合校验、枚举校验 | ✅ 默认开启 |
-| **JSON 序列化（FastJSON2）** | 统一日期格式、空值处理 | ✅ 默认开启 |
-| **TraceId 链路追踪** | 全局注入 + 远程调用透传 | ✅ 默认开启 |
-| **国际化支持** | 多语言切换（中文/英文） | ⚙️ 需配置开启 |
-| **请求日志打印** | 入站/出站请求自动日志记录 | ✅ 默认开启 |
-| **远程调用（RestTemplate）** | OkHttp/HttpClient 统一配置 | ✅ 默认开启 |
-
-📖 **详细功能说明与配置示例**，请参考：[🔧 功能详解](docs/features.md)
-
----
-
-## 📄 文档导航
-
-- [⚡ 快速开始](docs/quick-start.md) - 5分钟上手指南
-- [🔧 功能详解](docs/features.md) - 详细配置与使用示例
-- [📦 模块说明](docs/modules.md) - 模块依赖关系与按需引入指南
-
----
-
-## 🔖 版本信息
-
-- **当前版本**：`1.0.0`
-- **Spring Boot 版本**：`2.5.7`
-- **Java 版本**：`8+`
-
----
-
-## 📜 开源协议
-
-本项目基于 [Apache License 2.0](LICENSE) 开源协议。
-
----
-
-## 👥 贡献指南
-
-欢迎提交 Issue 和 Pull Request，共同完善 Solo Framework！
-
----
-
-**Made with ❤️ by Solo Team**
+欢迎提交 Issue 和 Pull Request，共同完善 Solo Framework。

@@ -5,8 +5,12 @@ import com.solo.framework.core.constant.SoloFrameworkPropertiesPrefixConstant;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+/**
+ * 统一响应包装和异常状态配置。
+ */
 @Data
-@ConfigurationProperties(prefix = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_RESPONSE_PREFIX)
+@ConfigurationProperties(
+        prefix = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_RESPONSE_PREFIX)
 public class SoloFrameworkWebResponseProperties {
 
     /**
@@ -30,8 +34,7 @@ public class SoloFrameworkWebResponseProperties {
     private int apiErrorCode = HttpStatus.HTTP_OK;
 
     /**
-     * 是否显示参数校验失败字段:
-     *  true: 接口参数字段校验失败时,错误信息会展示校验失败的字段,开发阶段可以打开用于快速调试
+     * 是否显示参数校验失败字段: true: 接口参数字段校验失败时,错误信息会展示校验失败的字段,开发阶段可以打开用于快速调试
      */
     private boolean showValidFailField = false;
 

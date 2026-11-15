@@ -4,14 +4,17 @@ import com.alibaba.ttl.TransmittableThreadLocal;
 import com.solo.framework.core.user.LoginUser;
 
 /**
- * 提供WEB应用的用户信息管理
+ * 管理当前执行用户，可在 TTL 包装的任务中传播，结束时由调用链清理。
  */
 public class SoloFrameworkUserContextHolder {
 
-    private static final TransmittableThreadLocal<LoginUser<?>> USER_HOLDER = new TransmittableThreadLocal<>();
+    private static final TransmittableThreadLocal<LoginUser<?>> USER_HOLDER =
+            new TransmittableThreadLocal<>();
 
     /**
      * 设置用户信息
+     *
+     * @param user 当前方法使用的 user
      */
     public static void setUser(LoginUser<?> user) {
         USER_HOLDER.set(user);
@@ -19,6 +22,8 @@ public class SoloFrameworkUserContextHolder {
 
     /**
      * 获取用户信息
+     *
+     * @return 当前用户，未设置时为空
      */
     public static LoginUser<?> getUser() {
         return USER_HOLDER.get();

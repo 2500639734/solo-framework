@@ -5,8 +5,12 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
 
+/**
+ * 远程 HTTP 客户端、连接池及日志配置。
+ */
 @Data
-@ConfigurationProperties(prefix = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_REMOTE_PREFIX)
+@ConfigurationProperties(
+        prefix = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_REMOTE_PREFIX)
 public class SoloFrameworkWebRemoteProperties {
 
     /**
@@ -15,8 +19,7 @@ public class SoloFrameworkWebRemoteProperties {
     private boolean enabled = true;
 
     /**
-     * RestTemplate底层HTTP客户端实现类型: ok_http, http_client
-     * 默认: ok_http
+     * RestTemplate底层HTTP客户端实现类型: ok_http, http_client 默认: ok_http
      */
     private HttpClientType type = HttpClientType.OK_HTTP;
 
@@ -45,13 +48,13 @@ public class SoloFrameworkWebRemoteProperties {
     /**
      * 超时配置
      */
-    @NestedConfigurationProperty
-    private TimeoutProperties timeout = new TimeoutProperties();
+    @NestedConfigurationProperty private TimeoutProperties timeout = new TimeoutProperties();
 
     /**
-     * HTTP客户端类型枚举
+     * HTTP客户端类型枚举。
      */
     public enum HttpClientType {
+
         /**
          * OkHttp3 实现（推荐，默认）
          */
@@ -60,13 +63,15 @@ public class SoloFrameworkWebRemoteProperties {
          * Apache HttpClient 实现
          */
         HTTP_CLIENT
+
     }
 
     /**
-     * 连接池配置
+     * 连接池配置。
      */
     @Data
     public static class ConnectionPoolProperties {
+
         /**
          * 最大连接数
          */
@@ -95,7 +100,7 @@ public class SoloFrameworkWebRemoteProperties {
     }
 
     /**
-     * 超时配置
+     * 超时配置。
      */
     @Data
     public static class TimeoutProperties {
@@ -118,14 +123,13 @@ public class SoloFrameworkWebRemoteProperties {
     }
 
     /**
-     * 请求日志配置
+     * 请求日志配置。
      */
     @Data
     public static class RequestLoggingProperties {
 
         /**
-         * 响应体最大打印长度（字节）
-         * 默认: 2048 (2KB)
+         * 响应体最大打印长度（字节） 默认: 2048 (2KB)
          */
         private int maxResponseBodyLength = 2048;
 

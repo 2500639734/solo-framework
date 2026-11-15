@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solo Framework 架构图</title>
+<style>
+body { margin: 0; padding: 24px; background: #fff; color: #161616; font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif; }
+main { max-width: 1120px; margin: auto; }
+nav { margin-bottom: 24px; }
+nav a { color: #315b80; margin-right: 24px; }
+figure { margin: 0 0 48px; }
+svg { display: block; width: 100%; height: auto; font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif; }
+a:focus-visible rect { stroke: #161616; stroke-width: 2; }
+@media print { body { padding: 0; } nav { display: none; } figure { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="文档导航"><a href="../../README.md">README</a><a href="../modules.md">模块文档</a></nav>
+<figure>
+<svg id="solo-capabilities" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 880" role="img" aria-labelledby="solo-capabilities-title solo-capabilities-desc">
+<title id="solo-capabilities-title">Solo Framework 模块架构</title>
+<desc id="solo-capabilities-desc">展示八个 Starter 的能力边界，实线表示必需模块依赖，虚线表示可选适配，Web 可选适配 mts 分页响应。</desc>
+<defs><marker id="solo-capabilities-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#252525"/></marker></defs>
+<rect width="1120" height="880" fill="white"/>
+
+<rect x="24" y="16" width="1072" height="44" fill="#fff5a9" stroke="#252525" stroke-width="1.2"/>
+<text x="560" y="45" font-size="21" font-weight="600" text-anchor="middle" font-family="sans-serif" fill="#161616">Spring Boot 业务应用</text>
+<path d="M 560 60 V 88" stroke="#252525" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#solo-capabilities-arrow)"/>
+<rect x="24" y="88" width="1072" height="704" fill="white" stroke="#252525" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="40" y="77" width="228" height="24" fill="white"/>
+<text x="48" y="96" font-size="19" font-weight="600" text-anchor="start" font-family="sans-serif" fill="#161616">Solo Framework Starters</text>
+<path data-kind="strong" data-source="crypto" data-target="web" d="M 204 236 V 312" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-capabilities-arrow)"/>
+<path data-kind="strong" data-source="rate-limiter" data-target="web" d="M 488 236 V 266 H 292 V 312" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-capabilities-arrow)"/>
+<path data-kind="strong" data-source="rate-limiter" data-target="redis" d="M 632 236 V 282 H 844 V 312" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-capabilities-arrow)"/>
+<path data-kind="strong" data-source="lock" data-target="redis" d="M 916 236 V 312" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-capabilities-arrow)"/>
+<path data-kind="strong" data-source="web" data-target="core" d="M 204 528 V 552 H 280 V 584" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-capabilities-arrow)"/>
+<path data-kind="strong" data-source="mts" data-target="core" d="M 560 528 V 584" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-capabilities-arrow)"/>
+<path data-kind="strong" data-source="redis" data-target="core" d="M 916 528 V 552 H 840 V 584" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-capabilities-arrow)"/>
+<path data-kind="strong" data-source="core" data-target="common" d="M 560 648 V 712" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-capabilities-arrow)"/>
+<path data-kind="weak" data-source="web" data-target="mts" d="M 360 330 H 404" fill="none" stroke="#252525" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#solo-capabilities-arrow)"/>
+<a href="../modules/crypto.md">
+<rect x="48" y="128" width="312" height="108" fill="#eee6f7" stroke="#252525" stroke-width="1.2"/>
+<rect x="48" y="128" width="312" height="36" fill="#cbb5e3" stroke="#252525" stroke-width="1.2"/>
+<text x="64" y="153" font-size="20" font-weight="600" text-anchor="start" font-family="monospace" fill="#161616">crypto</text>
+<text x="348" y="153" font-size="18" font-weight="400" text-anchor="end" font-family="sans-serif" fill="#161616">HTTP 加解密</text>
+<text x="204.0" y="189" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">请求解密 / 响应加密</text>
+<path d="M 48 200 H 360" stroke="#252525"/>
+<text x="204.0" y="225" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">HttpCryptoProvider · RSA 协议</text>
+</a>
+<a href="../modules/rate-limiter.md">
+<rect x="404" y="128" width="312" height="108" fill="#ffeedb" stroke="#252525" stroke-width="1.2"/>
+<rect x="404" y="128" width="312" height="36" fill="#f2c795" stroke="#252525" stroke-width="1.2"/>
+<text x="420" y="153" font-size="20" font-weight="600" text-anchor="start" font-family="monospace" fill="#161616">rate-limiter</text>
+<text x="704" y="153" font-size="18" font-weight="400" text-anchor="end" font-family="sans-serif" fill="#161616">注解限流</text>
+<text x="560.0" y="189" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">@RateLimiter · Spring AOP</text>
+<path d="M 404 200 H 716" stroke="#252525"/>
+<text x="560.0" y="225" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">SpEL 限流键 · Redis 令牌控制</text>
+</a>
+<a href="../modules/lock.md">
+<rect x="760" y="128" width="312" height="108" fill="#fae5eb" stroke="#252525" stroke-width="1.2"/>
+<rect x="760" y="128" width="312" height="36" fill="#e7b5c6" stroke="#252525" stroke-width="1.2"/>
+<text x="776" y="153" font-size="20" font-weight="600" text-anchor="start" font-family="monospace" fill="#161616">lock</text>
+<text x="1060" y="153" font-size="18" font-weight="400" text-anchor="end" font-family="sans-serif" fill="#161616">锁与事务</text>
+<text x="916.0" y="189" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">单锁 / 多锁 · 事务模板</text>
+<path d="M 760 200 H 1072" stroke="#252525"/>
+<text x="916.0" y="225" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">事务提交或回滚后释放锁</text>
+</a>
+<a href="../modules/web.md">
+<rect x="48" y="312" width="312" height="216" fill="#e4f0fb" stroke="#252525" stroke-width="1.2"/>
+<rect x="48" y="312" width="312" height="36" fill="#b9d9f2" stroke="#252525" stroke-width="1.2"/>
+<text x="64" y="337" font-size="20" font-weight="600" text-anchor="start" font-family="monospace" fill="#161616">web</text>
+<text x="348" y="337" font-size="18" font-weight="400" text-anchor="end" font-family="sans-serif" fill="#161616">Web 开发</text>
+<text x="204.0" y="373" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">统一响应 · 异常处理 · 参数校验</text>
+<path d="M 48 384 H 360" stroke="#252525"/>
+<text x="204.0" y="409" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">Swagger / Knife4j 接口文档</text>
+<path d="M 48 420 H 360" stroke="#252525"/>
+<text x="204.0" y="445" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">FastJSON2 · 字段脱敏</text>
+<path d="M 48 456 H 360" stroke="#252525"/>
+<text x="204.0" y="481" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">用户 / TraceId · 请求日志</text>
+<path d="M 48 492 H 360" stroke="#252525"/>
+<text x="204.0" y="517" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">国际化 · HTTP 调用 · Excel</text>
+</a>
+<a href="../modules/mts.md">
+<rect x="404" y="312" width="312" height="216" fill="#edf5e8" stroke="#252525" stroke-width="1.2"/>
+<rect x="404" y="312" width="312" height="36" fill="#c5dfbb" stroke="#252525" stroke-width="1.2"/>
+<text x="420" y="337" font-size="20" font-weight="600" text-anchor="start" font-family="monospace" fill="#161616">mts</text>
+<text x="704" y="337" font-size="18" font-weight="400" text-anchor="end" font-family="sans-serif" fill="#161616">数据访问</text>
+<text x="560.0" y="373" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">MyBatis-Plus · HikariCP</text>
+<path d="M 404 384 H 716" stroke="#252525"/>
+<text x="560.0" y="409" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">分页查询 · 基础实体</text>
+<path d="M 404 420 H 716" stroke="#252525"/>
+<text x="560.0" y="445" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">审计字段填充</text>
+<path d="M 404 456 H 716" stroke="#252525"/>
+<text x="560.0" y="481" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">乐观锁 · 逻辑删除</text>
+<path d="M 404 492 H 716" stroke="#252525"/>
+<text x="560.0" y="517" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">SQL 执行日志 · 查询限行</text>
+</a>
+<a href="../modules/redis.md">
+<rect x="760" y="312" width="312" height="216" fill="#e0f2ef" stroke="#252525" stroke-width="1.2"/>
+<rect x="760" y="312" width="312" height="36" fill="#aedbd6" stroke="#252525" stroke-width="1.2"/>
+<text x="776" y="337" font-size="20" font-weight="600" text-anchor="start" font-family="monospace" fill="#161616">redis</text>
+<text x="1060" y="337" font-size="18" font-weight="400" text-anchor="end" font-family="sans-serif" fill="#161616">缓存与 Redis 操作</text>
+<text x="916.0" y="373" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">缓存 / TTL · List / Set / Map</text>
+<path d="M 760 384 H 1072" stroke="#252525"/>
+<text x="916.0" y="409" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">原子计数 · 发布订阅</text>
+<path d="M 760 420 H 1072" stroke="#252525"/>
+<text x="916.0" y="445" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">有序集合 · 键扫描</text>
+<path d="M 760 456 H 1072" stroke="#252525"/>
+<text x="916.0" y="481" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">程序化限流</text>
+<path d="M 760 492 H 1072" stroke="#252525"/>
+<text x="916.0" y="517" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">RedissonClient 访问</text>
+</a>
+<a href="../modules/core.md">
+<rect x="48" y="584" width="1024" height="64" fill="#fff3d4" stroke="#252525" stroke-width="1.2"/>
+<rect x="48" y="584" width="160" height="64" fill="#f2d793" stroke="#252525" stroke-width="1.2"/>
+<text x="128" y="623" font-size="22" font-weight="600" text-anchor="middle" font-family="monospace" fill="#161616">core</text>
+<text x="352.0" y="622" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">根配置 · 环境 · Spring 容器</text>
+<path d="M 496.0 584 V 648" stroke="#252525"/>
+<text x="640.0" y="622" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">用户 / TraceId 上下文</text>
+<path d="M 784.0 584 V 648" stroke="#252525"/>
+<text x="928.0" y="622" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">SpEL · 线程池上下文传播</text>
+</a>
+<a href="../modules/common.md">
+<rect x="48" y="712" width="1024" height="64" fill="#faf5e3" stroke="#252525" stroke-width="1.2"/>
+<rect x="48" y="712" width="160" height="64" fill="#e9dfb9" stroke="#252525" stroke-width="1.2"/>
+<text x="128" y="751" font-size="22" font-weight="600" text-anchor="middle" font-family="monospace" fill="#161616">common</text>
+<text x="352.0" y="750" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">对象复制 · 集合 · 反射</text>
+<path d="M 496.0 712 V 776" stroke="#252525"/>
+<text x="640.0" y="750" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">日志 · 时间 · 比例计算</text>
+<path d="M 784.0 712 V 776" stroke="#252525"/>
+<text x="928.0" y="750" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">AES-GCM · Protostuff</text>
+</a>
+<rect x="24" y="824" width="1072" height="40" fill="#ffd1cf" stroke="#252525" stroke-width="1.2"/>
+<text x="560" y="851" font-size="18" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">Java 8     /     Spring Boot 2.5.7     /     Spring Framework</text>
+<g aria-label="依赖图例">
+<path d="M 768 108 H 800" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-capabilities-arrow)"/>
+<text x="808" y="113" font-size="14" fill="#161616">强依赖</text>
+<path d="M 896 108 H 928" fill="none" stroke="#252525" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#solo-capabilities-arrow)"/>
+<text x="936" y="113" font-size="14" fill="#161616">弱依赖</text>
+</g>
+</svg>
+</figure>
+<figure>
+<svg id="solo-dependencies" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 504" role="img" aria-labelledby="solo-dependencies-title solo-dependencies-desc">
+<title id="solo-dependencies-title">Solo Framework 直接依赖</title>
+<desc id="solo-dependencies-desc">八个框架模块的强弱依赖图，实线表示必需模块依赖，虚线表示 Web 对 mts 分页响应的可选适配。</desc>
+<defs><marker id="solo-dependencies-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#252525"/></marker></defs>
+<rect width="1120" height="504" fill="white"/>
+
+<path data-kind="strong" data-source="crypto" data-target="web" d="M 204 104 V 200" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-dependencies-arrow)"/>
+<path data-kind="strong" data-source="rate-limiter" data-target="web" d="M 488 104 V 144 H 292 V 200" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-dependencies-arrow)"/>
+<path data-kind="strong" data-source="rate-limiter" data-target="redis" d="M 632 104 V 160 H 844 V 200" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-dependencies-arrow)"/>
+<path data-kind="strong" data-source="lock" data-target="redis" d="M 916 104 V 200" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-dependencies-arrow)"/>
+<path data-kind="strong" data-source="web" data-target="core" d="M 204 272 V 304 H 280 V 336" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-dependencies-arrow)"/>
+<path data-kind="strong" data-source="mts" data-target="core" d="M 560 272 V 336" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-dependencies-arrow)"/>
+<path data-kind="strong" data-source="redis" data-target="core" d="M 916 272 V 304 H 840 V 336" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-dependencies-arrow)"/>
+<path data-kind="strong" data-source="core" data-target="common" d="M 560 392 V 432" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-dependencies-arrow)"/>
+<path data-kind="weak" data-source="web" data-target="mts" d="M 360 236 H 404" fill="none" stroke="#252525" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#solo-dependencies-arrow)"/>
+<a href="../modules/crypto.md">
+<rect x="48" y="32" width="312" height="72" fill="#cbb5e3" stroke="#252525" stroke-width="1.2"/>
+<text x="204" y="60" font-size="21" font-weight="600" text-anchor="middle" font-family="monospace" fill="#161616">crypto</text>
+<text x="204" y="87" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">HTTP 加解密</text>
+</a>
+<a href="../modules/rate-limiter.md">
+<rect x="404" y="32" width="312" height="72" fill="#f2c795" stroke="#252525" stroke-width="1.2"/>
+<text x="560" y="60" font-size="21" font-weight="600" text-anchor="middle" font-family="monospace" fill="#161616">rate-limiter</text>
+<text x="560" y="87" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">注解限流</text>
+</a>
+<a href="../modules/lock.md">
+<rect x="760" y="32" width="312" height="72" fill="#e7b5c6" stroke="#252525" stroke-width="1.2"/>
+<text x="916" y="60" font-size="21" font-weight="600" text-anchor="middle" font-family="monospace" fill="#161616">lock</text>
+<text x="916" y="87" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">锁与事务</text>
+</a>
+<a href="../modules/web.md">
+<rect x="48" y="200" width="312" height="72" fill="#e4f0fb" stroke="#252525" stroke-width="1.2"/>
+<text x="204" y="228" font-size="21" font-weight="600" text-anchor="middle" font-family="monospace" fill="#161616">web</text>
+<text x="204" y="255" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">Web 开发</text>
+</a>
+<a href="../modules/mts.md">
+<rect x="404" y="200" width="312" height="72" fill="#edf5e8" stroke="#252525" stroke-width="1.2"/>
+<text x="560" y="228" font-size="21" font-weight="600" text-anchor="middle" font-family="monospace" fill="#161616">mts</text>
+<text x="560" y="255" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">数据访问</text>
+</a>
+<a href="../modules/redis.md">
+<rect x="760" y="200" width="312" height="72" fill="#e0f2ef" stroke="#252525" stroke-width="1.2"/>
+<text x="916" y="228" font-size="21" font-weight="600" text-anchor="middle" font-family="monospace" fill="#161616">redis</text>
+<text x="916" y="255" font-size="17" font-weight="400" text-anchor="middle" font-family="sans-serif" fill="#161616">Redis 基础能力</text>
+</a>
+<a href="../modules/core.md">
+<rect x="48" y="336" width="1024" height="56" fill="#f2d793" stroke="#252525" stroke-width="1.2"/>
+<text x="560" y="371" font-size="20" font-weight="600" text-anchor="middle" font-family="sans-serif" fill="#161616">core    核心配置与上下文</text>
+</a>
+<a href="../modules/common.md">
+<rect x="48" y="432" width="1024" height="56" fill="#e9dfb9" stroke="#252525" stroke-width="1.2"/>
+<text x="560" y="467" font-size="20" font-weight="600" text-anchor="middle" font-family="sans-serif" fill="#161616">common    通用基础工具</text>
+</a>
+<g aria-label="依赖图例">
+<path d="M 768 16 H 800" fill="none" stroke="#252525" stroke-width="1.5" marker-end="url(#solo-dependencies-arrow)"/>
+<text x="808" y="21" font-size="14" fill="#161616">强依赖</text>
+<path d="M 896 16 H 928" fill="none" stroke="#252525" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#solo-dependencies-arrow)"/>
+<text x="936" y="21" font-size="14" fill="#161616">弱依赖</text>
+</g>
+</svg>
+</figure>
+</main>
+</body>
+</html>

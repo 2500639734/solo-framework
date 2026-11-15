@@ -1,10 +1,14 @@
 package com.solo.framework.core.constant;
 
+/**
+ * 接口文档配置默认值定义。
+ */
 public class SoloFrameworkWebSwaggerPropertiesConstant {
 
-    private SoloFrameworkWebSwaggerPropertiesConstant() {
-
-    }
+    /**
+     * 工具类仅提供静态方法，限制外部实例化。
+     */
+    private SoloFrameworkWebSwaggerPropertiesConstant() {}
 
     /**
      * 框架 swagger MapPropertySourceKey

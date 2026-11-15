@@ -1,11 +1,13 @@
 package com.solo.framework.core.env;
 
 import com.solo.framework.core.properties.SoloFrameworkProperties;
+import java.util.Set;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
-import java.util.Set;
-
+/**
+ * 应用名称、扫描范围和框架配置等运行信息。
+ */
 @Data
 @Accessors(chain = true)
 public class SoloFrameworkRuntimeInfo {

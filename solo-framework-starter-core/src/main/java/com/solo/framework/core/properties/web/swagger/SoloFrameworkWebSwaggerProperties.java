@@ -2,15 +2,17 @@ package com.solo.framework.core.properties.web.swagger;
 
 import com.solo.framework.core.constant.SoloFrameworkPropertiesPrefixConstant;
 import com.solo.framework.core.properties.web.swagger.concat.SoloFrameworkWebSwaggerConcatProperties;
+import java.util.Set;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
 
-import java.util.Set;
-
-
+/**
+ * Swagger 和 Knife4j 文档元信息配置。
+ */
 @Data
-@ConfigurationProperties(prefix = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_SWAGGER_PREFIX)
+@ConfigurationProperties(
+        prefix = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_SWAGGER_PREFIX)
 public class SoloFrameworkWebSwaggerProperties {
 
     /**
@@ -47,6 +49,7 @@ public class SoloFrameworkWebSwaggerProperties {
      * swagger文档联系人配置
      */
     @NestedConfigurationProperty
-    private SoloFrameworkWebSwaggerConcatProperties concat = new SoloFrameworkWebSwaggerConcatProperties();
+    private SoloFrameworkWebSwaggerConcatProperties concat =
+            new SoloFrameworkWebSwaggerConcatProperties();
 
 }

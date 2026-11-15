@@ -3,7 +3,7 @@ package com.solo.framework.core.properties.web.trace;
 import lombok.Data;
 
 /**
- * 框架TraceId相关配置
+ * 框架TraceId相关配置。
  */
 @Data
 public class SoloFrameworkWebTraceProperties {

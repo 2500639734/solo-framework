@@ -4,7 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
- * 日志常量枚举
+ * 日志常量枚举。
  */
 @AllArgsConstructor
 @Getter
@@ -14,6 +14,7 @@ public enum SoloFrameworkLoggingEnum {
     INFO,
     WARN,
     ERROR,
-    TRACE,;
+    TRACE,
+    ;
 
 }

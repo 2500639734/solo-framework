@@ -13,6 +13,9 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
 
+/**
+ * Web 各项基础能力的组合配置。
+ */
 @Data
 @ConfigurationProperties(prefix = SoloFrameworkPropertiesPrefixConstant.SOLO_FRAMEWORK_WEB_PREFIX)
 public class SoloFrameworkWebProperties {
@@ -39,13 +42,15 @@ public class SoloFrameworkWebProperties {
      * 框架internation相关配置
      */
     @NestedConfigurationProperty
-    private SoloFrameworkWebInternationProperties internation = new SoloFrameworkWebInternationProperties();
+    private SoloFrameworkWebInternationProperties internation =
+            new SoloFrameworkWebInternationProperties();
 
     /**
      * 框架HTTP请求日志相关配置
      */
     @NestedConfigurationProperty
-    private SoloFrameworkWebRequestLoggingProperties requestLogging = new SoloFrameworkWebRequestLoggingProperties();
+    private SoloFrameworkWebRequestLoggingProperties requestLogging =
+            new SoloFrameworkWebRequestLoggingProperties();
 
     /**
      * 框架远程调用相关配置
