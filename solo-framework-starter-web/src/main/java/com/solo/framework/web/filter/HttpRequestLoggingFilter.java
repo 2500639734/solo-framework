@@ -272,7 +272,7 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
                                 properties.getMaxBodyLength()),
                         parameterLog,
                         body);
-                if (properties.isLogUserInfo() && user != null) {
+                if (properties.isLogUserInfo() && Objects.nonNull(user)) {
                     log.info(
                             "Filter请求用户, userCode={}, userName={}",
                             user.getUserCode(),

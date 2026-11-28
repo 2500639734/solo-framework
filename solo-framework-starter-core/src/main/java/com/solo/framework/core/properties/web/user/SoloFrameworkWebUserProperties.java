@@ -9,7 +9,8 @@ import lombok.Data;
 public class SoloFrameworkWebUserProperties {
 
     /**
-     * 是否启用用户信息上下文管理（默认开启） 开启后会注入默认系统用户实现，如果有自定义实现则使用自定义实现
+     * 是否启用用户信息上下文管理，默认开启。
+     * 应用未提供用户解析器时使用默认系统用户，提供解析器后使用业务用户。
      */
     private boolean enabled = true;
 

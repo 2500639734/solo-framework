@@ -83,9 +83,9 @@ public class SoloFrameworkWebAutoConfiguration implements WebMvcConfigurer {
     }
 
     /**
-     * 默认用户信息实现
+     * 提供未配置业务用户解析器时使用的默认系统用户实现。
      *
-     * @return 默认登录用户解析器
+     * @return 返回系统用户的默认解析器
      */
     @Bean
     @ConditionalOnMissingBean(ISoloFrameworkUser.class)

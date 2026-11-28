@@ -32,7 +32,7 @@
 
 | 功能 | 默认行为 | 使用文档 |
 | --- | --- | --- |
-| 用户上下文 | 开启，默认用户为 system / 系统用户 | [用户与链路上下文](../features/trace-user.md) |
+| 用户上下文 | 开启，默认用户为 system / 系统用户，支持应用解析器覆盖 | [用户与链路上下文](../features/trace-user.md) |
 | TraceId | 开启，优先使用 X-Request-Id，缺省生成 UUID | [用户与链路上下文](../features/trace-user.md) |
 | 入站日志 | 开启元信息日志，请求正文和响应正文默认关闭 | [请求日志](../features/request-logging.md) |
 | RestTemplate | 开启，底层使用 OkHttp，开启 TraceId 透传和出站日志 | [远程调用](../features/remote.md) |

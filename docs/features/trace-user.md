@@ -1,10 +1,10 @@
 # 用户与链路上下文
 
-Web Starter 默认在每次请求中设置用户和 TraceId。业务代码、响应、数据库审计和日志可以读取同一份上下文，请求结束后自动清理。
+Web Starter 默认管理请求用户和 TraceId，应用可提供业务用户解析器。业务代码、响应、数据库审计和日志可以读取同一份上下文，请求结束后自动清理。
 
 ## 功能说明
 
-框架使用两个 Servlet Filter 管理每次请求的上下文。用户过滤器先执行，链路过滤器随后执行，日志及业务处理可读取已建立的上下文。
+框架使用两个 Servlet Filter 管理每次请求的上下文。用户过滤器先执行，链路过滤器随后执行，日志及业务处理可读取已建立的上下文。用户解析器返回空时，用户上下文为空，请求日志跳过用户信息。
 
 ### 用户信息
 
@@ -38,7 +38,7 @@ solo:
 
 | 配置项 | 默认值 | 说明 |
 |--------|--------|------|
-| `solo.framework.web.user.enabled` | `true`，开启 | 注册用户解析器和用户过滤器 |
+| `solo.framework.web.user.enabled` | `true`，开启 | 注册用户过滤器，缺少应用解析器时使用默认系统用户 |
 | `solo.framework.web.trace.enabled` | `true`，开启 | 注册 TraceId 解析器和过滤器 |
 | `solo.framework.web.remote.enable-trace-id-propagation` | `true`，开启 | 为框架 RestTemplate 添加 TraceId 透传 |
 
@@ -46,7 +46,7 @@ solo:
 
 ## 用户解析
 
-应用未提供 ISoloFrameworkUser 时使用默认解析器，用户代码为 `system`、名称为 `系统用户`、企业标识为 `0`。应用提供该接口的 Bean 后，过滤器使用应用的登录用户解析逻辑。
+应用提供 `ISoloFrameworkUser` Bean 后，过滤器使用该解析器建立登录用户上下文。未提供解析器时，默认用户代码为 `system`、名称为 `系统用户`、企业标识为 `0`。业务解析器返回空时，上下文为空，框架跳过请求用户日志。
 
 下面配置将应用自己的 `UserSessionService.currentUser()` 适配为框架用户来源，该方法应返回 LoginUser。
 
@@ -75,7 +75,21 @@ public class UserContextConfiguration {
 }
 ```
 
-认证、用户有效性和租户身份由应用的会话逻辑处理。`DefaultMetaObjectHandler` 与请求用户日志从同一用户上下文读取信息。
+解析器在 MVC 拦截器之前执行。通过 `RequestContextHolder` 读取 Servlet 请求的应用应注册 `RequestContextListener`，使请求在过滤器执行前可用。
+
+```java
+/**
+ * 在 Servlet 请求进入过滤器前绑定 Spring 请求上下文。
+ *
+ * @return 请求上下文监听器
+ */
+@Bean
+public org.springframework.web.context.request.RequestContextListener requestContextListener() {
+    return new org.springframework.web.context.request.RequestContextListener();
+}
+```
+
+该 Bean 方法放在上述 `UserContextConfiguration` 中。认证、用户有效性和租户身份由应用的会话逻辑处理。`DefaultMetaObjectHandler` 与请求用户日志从同一用户上下文读取信息。
 
 ## TraceId 规则
 
