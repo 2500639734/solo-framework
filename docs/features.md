@@ -22,7 +22,7 @@ Web 功能按下表选择，数据库、缓存和工具类见后面的基础与�
 | --- | --- | --- |
 | [用户与链路上下文](features/trace-user.md) | 用户解析、TraceId、MDC 和出站透传 | 用户及 TraceId 过滤器开启 |
 | [国际化](features/internationalization.md) | 消息资源、语言区域和切换接口 | 默认关闭 |
-| [请求日志](features/request-logging.md) | Filter、正文、副本过滤、异步完成 | 元信息开启，正文关闭 |
+| [请求日志](features/request-logging.md) | 请求开始、结束、正文过滤、异步完成 | 默认开启 |
 
 ### HTTP 与文件
 

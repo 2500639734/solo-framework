@@ -30,6 +30,9 @@ import org.springframework.web.util.ContentCachingRequestWrapper;
 @Slf4j
 public class HttpRequestLoggingFilter extends OncePerRequestFilter {
 
+    private static final String REQUEST_COMPLETION_ATTRIBUTE =
+            HttpRequestLoggingFilter.class.getName() + ".completion";
+
     private final SoloFrameworkWebRequestLoggingProperties properties;
     private final RequestLogFormatter formatter = new RequestLogFormatter();
 
@@ -70,7 +73,7 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
             throws IOException, ServletException {
         HttpServletRequest wrapped = request;
 
-        if (properties.isLogRequestBody() && isJson(request)) {
+        if (isJson(request)) {
             int limit =
                     properties.getMaxCachedBodyBytes() > 0
                             ? properties.getMaxCachedBodyBytes()
@@ -79,13 +82,12 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
         }
 
         Completion completion = new Completion(wrapped, response);
+        wrapped.setAttribute(REQUEST_COMPLETION_ATTRIBUTE, completion);
 
         try {
             chain.doFilter(wrapped, response);
-        } catch (IOException | ServletException | RuntimeException | Error failure) {
-            completion.failure = failure.getClass().getName();
-            throw failure;
         } finally {
+            wrapped.removeAttribute(REQUEST_COMPLETION_ATTRIBUTE);
             completion.rememberExclusion();
 
             // 异步结束时响应状态才稳定，监听器统一负责一次性记录。
@@ -98,6 +100,20 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
             } else {
                 completion.record();
             }
+        }
+    }
+
+    /**
+     * 在已解析处理器的 MVC 请求中输出一次开始日志。
+     *
+     * @param request 当前请求
+     */
+    public static void recordRequestStart(HttpServletRequest request) {
+        Object pending = request.getAttribute(REQUEST_COMPLETION_ATTRIBUTE);
+
+        if (pending instanceof Completion) {
+            request.removeAttribute(REQUEST_COMPLETION_ATTRIBUTE);
+            ((Completion) pending).recordStart();
         }
     }
 
@@ -188,7 +204,6 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
         private final Map<String, String> context = MDC.getCopyOfContextMap();
         private final LoginUser<?> user = SoloFrameworkUserContextHolder.getUser();
         private final AtomicBoolean recorded = new AtomicBoolean();
-        private volatile String failure = "无";
         private volatile boolean excludedAtExit;
 
         /**
@@ -210,6 +225,28 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
                 excludedAtExit = excluded(request);
             } catch (RuntimeException unavailableMetadata) {
                 excludedAtExit = true;
+            }
+        }
+
+        /**
+         * 记录已通过接口排除检查的请求及当前用户。
+         */
+        private void recordStart() {
+            try {
+                if (excluded(request)) {
+                    return;
+                }
+
+                String userDetails = Objects.nonNull(user)
+                        ? ", userCode=" + user.getUserCode() + ", userName=" + user.getUserName()
+                        : "";
+                log.info(
+                        "Http请求开始, uri={}, method={}{}",
+                        request.getRequestURI(),
+                        request.getMethod(),
+                        userDetails);
+            } catch (RuntimeException loggingFailure) {
+                warnLoggingFailure(loggingFailure);
             }
         }
 
@@ -248,44 +285,24 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
                 } catch (RuntimeException | StackOverflowError unsupportedShape) {
                     parameterLog = "[参数类型无法安全记录]";
                 }
-                String body = "[未启用]";
-                if (properties.isLogRequestBody()
-                        && ! Boolean.TRUE.equals(
-                                request.getAttribute(
-                                        HttpBodyLoggingAdvice.REQUEST_BODY_LOGGED_ATTRIBUTE))) {
-                    body = cachedBody();
-                } else if (Boolean.TRUE.equals(
-                        request.getAttribute(
-                                HttpBodyLoggingAdvice.REQUEST_BODY_LOGGED_ATTRIBUTE))) {
-                    body = "[已记录转换后正文]";
-                }
+                Object convertedBody =
+                        request.getAttribute(HttpBodyLoggingAdvice.REQUEST_BODY_LOG_VALUE_ATTRIBUTE);
+                String body =
+                        convertedBody instanceof String ? (String) convertedBody : cachedBody();
                 log.info(
-                        "Filter请求完成, uri={}, method={}, status={}, duration={}ms, failureType={}, headers={}, params={}, body={}",
+                        "Http请求结束, uri={}, method={}, status={}, duration={}ms, headers={}, params={}, body={}",
                         request.getRequestURI(),
                         request.getMethod(),
                         response.getStatus(),
                         TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
-                        failure,
                         formatter.format(
                                 headers,
                                 properties.getExcludeHeaders(),
                                 properties.getMaxBodyLength()),
                         parameterLog,
                         body);
-                if (properties.isLogUserInfo() && Objects.nonNull(user)) {
-                    log.info(
-                            "Filter请求用户, userCode={}, userName={}",
-                            user.getUserCode(),
-                            user.getUserName());
-                }
             } catch (Exception loggingFailure) {
-                try {
-                    log.warn(
-                            "Filter请求日志记录失败, exceptionType={}",
-                            loggingFailure.getClass().getName());
-                } catch (RuntimeException ignored) {
-                    // 日志后端故障不能覆盖原业务调用的结果。
-                }
+                warnLoggingFailure(loggingFailure);
             } finally {
                 if (previous == null) {
                     MDC.clear();
@@ -296,15 +313,28 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
         }
 
         /**
+         * 记录日志组件故障，保留业务处理结果。
+         *
+         * @param failure 日志处理异常
+         */
+        private void warnLoggingFailure(Exception failure) {
+            try {
+                log.warn("Http请求日志记录失败, exceptionType={}", failure.getClass().getName());
+            } catch (RuntimeException ignored) {
+                // 日志后端故障不能覆盖原业务调用的结果。
+            }
+        }
+
+        /**
          * 仅记录已经由业务完整读取且没有超限的 JSON 副本。
          *
-         * @return 经过过滤的正文或固定标记
+         * @return 经过过滤的正文、空文本或固定标记
          * @throws IOException 容器无法提供输入流状态时抛出
          */
         private String cachedBody() throws IOException {
-            // 只处理当前 Filter 创建的有界缓存，其他正文使用固定标记。
+            // 表单参数、文件及未缓存的正文不从请求流重新读取。
             if (! (request instanceof CachedRequest)) {
-                return "[非 JSON 正文]";
+                return "";
             }
 
             CachedRequest cached = (CachedRequest) request;
@@ -314,8 +344,11 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
                 return "[请求体缓存已超限]";
             }
 
-            if (cached.getContentAsByteArray().length == 0
-                    || ! cached.getInputStream().isFinished()) {
+            byte[] content = cached.getContentAsByteArray();
+            if (content.length == 0) {
+                return cached.getContentLengthLong() > 0 ? "[请求体未完整读取]" : "";
+            }
+            if (! cached.getInputStream().isFinished()) {
                 return "[请求体未完整读取]";
             }
 
@@ -323,7 +356,7 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
             // 缓存包装器已为未声明的字符集提供默认值，保持与业务读取一致。
             Charset charset = Charset.forName(cached.getCharacterEncoding());
             return formatter.formatCachedJson(
-                    cached.getContentAsByteArray(),
+                    content,
                     charset,
                     request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE),
                     properties.getExcludeParams(),
@@ -341,26 +374,21 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
         }
 
         /**
-         * 保存异步超时标记，等待最终完成时统一记录。
+         * 等待最终完成回调记录响应。
          *
          * @param event 当前生命周期事件
          */
         @Override
         public void onTimeout(AsyncEvent event) {
-            failure = "异步超时";
         }
 
         /**
-         * 保存异步失败类型，供最终完成日志使用。
+         * 等待最终完成回调记录响应。
          *
          * @param event 当前生命周期事件
          */
         @Override
         public void onError(AsyncEvent event) {
-            failure =
-                    event.getThrowable() == null
-                            ? "异步失败"
-                            : event.getThrowable().getClass().getName();
         }
 
         /**

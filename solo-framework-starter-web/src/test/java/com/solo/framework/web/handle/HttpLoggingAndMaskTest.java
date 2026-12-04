@@ -16,15 +16,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.TextNode;
 import com.solo.framework.core.properties.web.SoloFrameworkWebProperties;
 import com.solo.framework.core.properties.web.fastjson.SoloFrameworkWebFastJsonProperties;
+import com.solo.framework.core.properties.web.request.SoloFrameworkWebRequestLoggingProperties;
 import com.solo.framework.web.annotation.*;
 import com.solo.framework.web.configuration.web.json.SoloFrameworkWebFastJsonAutoConfiguration;
 import com.solo.framework.web.configuration.web.request.SoloFrameworkWebRequestLoggingAutoConfiguration;
+import com.solo.framework.web.filter.HttpRequestLoggingFilter;
 import com.solo.framework.web.serializer.*;
 import com.solo.framework.web.util.RequestLogFormatter;
 import java.io.ByteArrayInputStream;
 import java.util.*;
 import org.junit.Test;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.*;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
@@ -127,7 +130,7 @@ public class HttpLoggingAndMaskTest {
         context.refresh();
 
         // 准备测试数据和依赖。
-        Logger logger = (Logger) LoggerFactory.getLogger(HttpBodyLoggingAdvice.class);
+        Logger logger = (Logger) LoggerFactory.getLogger(HttpRequestLoggingFilter.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
 
         // 执行当前场景。
@@ -136,7 +139,12 @@ public class HttpLoggingAndMaskTest {
 
         // 执行当前场景，并在结束后清理测试资源。
         try {
-            MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).build();
+            SoloFrameworkWebRequestLoggingProperties properties =
+                    context.getBean(SoloFrameworkWebProperties.class).getRequestLogging();
+            FilterRegistrationBean<?> registration =
+                    context.getBean("httpRequestLoggingFilterRegistration", FilterRegistrationBean.class);
+            HttpRequestLoggingFilter filter = (HttpRequestLoggingFilter) registration.getFilter();
+            MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filter).build();
             String input =
                     "{\"visible\":\"ok\",\"hidden\":\"private-example\",\"token\":\"example-token\",\"masked\":\"abcdef\"}";
             String result =
@@ -149,20 +157,26 @@ public class HttpLoggingAndMaskTest {
                             .getContentAsString();
             assertTrue(result.contains("private-example"));
             assertTrue(result.contains("a****f"));
-            assertTrue(appender.list.isEmpty());
-            context.getBean(SoloFrameworkWebProperties.class)
-                    .getRequestLogging()
-                    .setLogRequestBody(true);
-            context.getBean(SoloFrameworkWebProperties.class)
-                    .getRequestLogging()
-                    .setLogResponseBody(true);
-            mvc.perform(post("/echo").contentType(MediaType.APPLICATION_JSON).content(input));
             assertEquals(2, appender.list.size());
-            for (ILoggingEvent event : appender.list) {
-                assertFalse(event.getFormattedMessage().contains("private-example"));
-                assertFalse(event.getFormattedMessage().contains("example-token"));
-                assertTrue(event.getFormattedMessage().contains("a****f"));
-            }
+            assertTrue(appender.list.get(0).getFormattedMessage().startsWith("Http请求开始"));
+            String completed = appender.list.get(1).getFormattedMessage();
+            assertTrue(completed.startsWith("Http请求结束"));
+            assertTrue(completed.contains("body={"));
+            assertTrue(completed.contains("a****f"));
+            assertFalse(completed.contains("private-example"));
+            assertFalse(completed.contains("example-token"));
+
+            // 总开关关闭时，业务调用仍可执行且开始、结束日志均不输出。
+            appender.list.clear();
+            properties.setEnabled(false);
+            assertEquals(200, mvc.perform(post("/echo").contentType(MediaType.APPLICATION_JSON)
+                    .content(input)).andReturn().getResponse().getStatus());
+            assertTrue(appender.list.isEmpty());
+            properties.setEnabled(true);
+
+            // 空正文保留空值，接口排除覆盖正常响应和异常响应。
+            mvc.perform(post("/echo").contentType(MediaType.APPLICATION_JSON).content(new byte[0]));
+            assertTrue(appender.list.get(1).getFormattedMessage().endsWith("body="));
             appender.list.clear();
             mvc.perform(post("/excluded").contentType(MediaType.APPLICATION_JSON).content(input));
             assertTrue(appender.list.isEmpty());

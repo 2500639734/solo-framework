@@ -8,21 +8,19 @@ import java.util.*;
 import org.junit.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.Ordered;
-import org.springframework.http.MediaType;
 import org.springframework.http.converter.StringHttpMessageConverter;
-import org.springframework.http.server.*;
 import org.springframework.mock.web.*;
 import org.springframework.web.context.request.*;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerMapping;
 
 /**
- * 验证请求和响应正文日志的开关、排除规则及请求作用域。
+ * 验证请求正文日志的总开关、排除规则及请求作用域。
  */
 public class LoggingEntryPointsTest {
 
     /**
-     * 请求和响应 Advice 同时检查当前路径、原处理器、方法与类型注解。
+     * 请求正文处理器检查当前路径、原处理器、方法与类型注解。
      *
      * @throws Exception 方法解析失败时抛出
      */
@@ -31,8 +29,6 @@ public class LoggingEntryPointsTest {
         RequestAttributes previous = RequestContextHolder.getRequestAttributes();
         SoloFrameworkWebRequestLoggingProperties config =
                 new SoloFrameworkWebRequestLoggingProperties();
-        config.setLogRequestBody(true);
-        config.setLogResponseBody(true);
         config.setExcludeUris(Collections.singletonList("/skip"));
         HttpBodyLoggingAdvice advice = new HttpBodyLoggingAdvice(config);
         MethodParameter plain = new MethodParameter(Endpoint.class.getMethod("plain"), -1);
@@ -45,37 +41,32 @@ public class LoggingEntryPointsTest {
                     body,
                     advice.afterBodyRead(
                             body, null, plain, Object.class, StringHttpMessageConverter.class));
-            assertTrue(advice.supports(constructor, StringHttpMessageConverter.class));
-            assertFalse(advice.supports(ignored, StringHttpMessageConverter.class));
+            assertTrue(advice.supports(constructor, Object.class, StringHttpMessageConverter.class));
+            assertFalse(advice.supports(ignored, Object.class, StringHttpMessageConverter.class));
             assertFalse(
                     advice.supports(
                             plain.withContainingClass(Excluded.class),
+                            Object.class,
                             StringHttpMessageConverter.class));
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/logged");
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
-            assertTrue(advice.supports(plain, StringHttpMessageConverter.class));
+            assertTrue(advice.supports(plain, Object.class, StringHttpMessageConverter.class));
+            config.setEnabled(false);
+            assertFalse(advice.supports(plain, Object.class, StringHttpMessageConverter.class));
+            config.setEnabled(true);
             request.setAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE, new Object());
-            assertTrue(advice.supports(plain, StringHttpMessageConverter.class));
+            assertTrue(advice.supports(plain, Object.class, StringHttpMessageConverter.class));
             request.setAttribute(
                     HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE,
                     new HandlerMethod(new Endpoint(), Endpoint.class.getMethod("ignored")));
-            assertFalse(advice.supports(plain, StringHttpMessageConverter.class));
+            assertFalse(advice.supports(plain, Object.class, StringHttpMessageConverter.class));
             request.setAttribute(
                     HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE,
                     new HandlerMethod(new Excluded(), Excluded.class.getMethod("plain")));
-            assertFalse(advice.supports(plain, StringHttpMessageConverter.class));
+            assertFalse(advice.supports(plain, Object.class, StringHttpMessageConverter.class));
             request.removeAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE);
             request.setRequestURI("/skip");
-            assertFalse(advice.supports(plain, StringHttpMessageConverter.class));
-            assertSame(
-                    body,
-                    advice.beforeBodyWrite(
-                            body,
-                            plain,
-                            MediaType.APPLICATION_JSON,
-                            StringHttpMessageConverter.class,
-                            new ServletServerHttpRequest(request),
-                            new ServletServerHttpResponse(new MockHttpServletResponse())));
+            assertFalse(advice.supports(plain, Object.class, StringHttpMessageConverter.class));
             assertEquals(Ordered.HIGHEST_PRECEDENCE, advice.getOrder());
         } finally {
             RequestContextHolder.setRequestAttributes(previous);

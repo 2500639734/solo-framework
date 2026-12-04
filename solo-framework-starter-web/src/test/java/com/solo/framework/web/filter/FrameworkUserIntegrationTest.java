@@ -12,6 +12,7 @@ import com.solo.framework.core.properties.web.request.SoloFrameworkWebRequestLog
 import com.solo.framework.core.user.ISoloFrameworkUser;
 import com.solo.framework.core.user.LoginUser;
 import com.solo.framework.web.configuration.web.SoloFrameworkWebAutoConfiguration;
+import com.solo.framework.web.configuration.web.request.SoloFrameworkWebRequestLoggingAutoConfiguration;
 import com.solo.framework.web.user.DefaultSoloFrameworkUser;
 import javax.servlet.ServletException;
 import javax.servlet.ServletRequestEvent;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.RequestContextListener;
+import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
@@ -96,20 +98,22 @@ public class FrameworkUserIntegrationTest {
         try {
             SoloFrameworkWebRequestLoggingProperties properties =
                     new SoloFrameworkWebRequestLoggingProperties();
-            properties.setLogUserInfo(true);
+            HandlerInterceptor start = new SoloFrameworkWebRequestLoggingAutoConfiguration()
+                    .httpRequestLoggingStartInterceptor().getInterceptor();
             MockMvc mvc = MockMvcBuilders.standaloneSetup(new Endpoint())
+                    .addInterceptors(start)
                     .addFilters(new SoloFrameworkUserFilter(() -> null),
                             new HttpRequestLoggingFilter(properties))
                     .build();
             assertEquals("anonymous", mvc.perform(get("/user"))
                     .andReturn().getResponse().getContentAsString());
-            assertTrue(logs.list.stream().anyMatch(event ->
-                    event.getFormattedMessage().contains("Filter请求完成")));
-            assertFalse(logs.list.stream().anyMatch(event ->
-                    event.getFormattedMessage().contains("请求用户")));
+            assertEquals(2, logs.list.size());
+            assertEquals("Http请求开始, uri=/user, method=GET", logs.list.get(0).getFormattedMessage());
+            assertTrue(logs.list.get(1).getFormattedMessage().startsWith("Http请求结束"));
             assertNull(SoloFrameworkUserContextHolder.getUser());
             logs.list.clear();
             MockMvc defaultMvc = MockMvcBuilders.standaloneSetup(new Endpoint())
+                    .addInterceptors(start)
                     .addFilters(new SoloFrameworkUserFilter(new DefaultSoloFrameworkUser()),
                             new HttpRequestLoggingFilter(properties))
                     .build();

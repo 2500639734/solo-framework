@@ -13,6 +13,8 @@ import com.solo.framework.crypto.annotation.*;
 import com.solo.framework.crypto.configuration.CryptoAutoConfiguration;
 import com.solo.framework.crypto.spi.*;
 import com.solo.framework.crypto.web.HttpCryptoAdvice;
+import com.solo.framework.web.configuration.web.request.SoloFrameworkWebRequestLoggingAutoConfiguration;
+import com.solo.framework.web.filter.HttpRequestLoggingFilter;
 import com.solo.framework.web.handle.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
@@ -25,6 +27,7 @@ import org.springframework.http.converter.StringHttpMessageConverter;
 import org.springframework.test.web.servlet.*;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
  * 验证真实 RSA 分段、MVC 自动加解密和模块条件装配。
@@ -72,15 +75,18 @@ public class HttpCryptoTest {
         converter.setSupportedMediaTypes(Collections.singletonList(MediaType.APPLICATION_JSON));
         SoloFrameworkWebRequestLoggingProperties properties =
                 new SoloFrameworkWebRequestLoggingProperties();
-        properties.setLogRequestBody(true);
-        properties.setLogResponseBody(true);
         HttpBodyLoggingAdvice logging = new HttpBodyLoggingAdvice(properties);
+        HandlerInterceptor start =
+                new SoloFrameworkWebRequestLoggingAutoConfiguration()
+                        .httpRequestLoggingStartInterceptor().getInterceptor();
         MockMvc mvc =
                 MockMvcBuilders.standaloneSetup(new Endpoint(), new ClassEndpoint())
                         .setControllerAdvice(logging, new HttpCryptoAdvice(provider))
+                        .addFilters(new HttpRequestLoggingFilter(properties))
+                        .addInterceptors(start)
                         .setMessageConverters(converter)
                         .build();
-        Logger logger = (Logger) LoggerFactory.getLogger(HttpBodyLoggingAdvice.class);
+        Logger logger = (Logger) LoggerFactory.getLogger(HttpRequestLoggingFilter.class);
         ListAppender<ILoggingEvent> records = new ListAppender<>();
         records.start();
         logger.addAppender(records);
