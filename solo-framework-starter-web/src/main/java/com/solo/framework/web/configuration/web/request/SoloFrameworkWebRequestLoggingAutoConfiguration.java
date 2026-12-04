@@ -4,6 +4,8 @@ import com.solo.framework.core.properties.web.SoloFrameworkWebProperties;
 import com.solo.framework.web.filter.HttpRequestLoggingFilter;
 import com.solo.framework.web.handle.HttpBodyLoggingAdvice;
 import javax.servlet.DispatcherType;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import lombok.Setter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +17,8 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.handler.MappedInterceptor;
 
 /**
  * HTTP请求日志自动配置。
@@ -30,14 +34,41 @@ import org.springframework.core.Ordered;
 public class SoloFrameworkWebRequestLoggingAutoConfiguration {
 
     /**
-     * 注册可配置的请求体与响应体日志入口。
+     * 注册请求体日志副本的转换入口。
      *
-     * @return 请求与响应正文日志处理器
+     * @return 请求正文日志处理器
      */
     @Bean
     @ConditionalOnMissingBean(HttpBodyLoggingAdvice.class)
     public HttpBodyLoggingAdvice httpBodyLoggingAdvice() {
         return new HttpBodyLoggingAdvice(webProperties.getRequestLogging());
+    }
+
+    /**
+     * 在 MVC 识别目标接口后记录开始日志，以便应用接口排除规则。
+     *
+     * @return MVC 请求日志拦截器
+     */
+    @Bean
+    public MappedInterceptor httpRequestLoggingStartInterceptor() {
+        return new MappedInterceptor(null, new HandlerInterceptor() {
+
+            /**
+             * 在 Controller 执行前记录开始日志，继续原请求处理流程。
+             *
+             * @param request 当前请求
+             * @param response 当前响应
+             * @param handler 已匹配的处理器
+             * @return 始终继续处理请求
+             */
+            @Override
+            public boolean preHandle(
+                    HttpServletRequest request, HttpServletResponse response, Object handler) {
+                HttpRequestLoggingFilter.recordRequestStart(request);
+                return true;
+            }
+
+        });
     }
 
     @Setter(onMethod_ = {@Autowired})

@@ -34,7 +34,7 @@
 | --- | --- | --- |
 | 用户上下文 | 开启，默认用户为 system / 系统用户，支持应用解析器覆盖 | [用户与链路上下文](../features/trace-user.md) |
 | TraceId | 开启，优先使用 X-Request-Id，缺省生成 UUID | [用户与链路上下文](../features/trace-user.md) |
-| 入站日志 | 开启元信息日志，请求正文和响应正文默认关闭 | [请求日志](../features/request-logging.md) |
+| 入站日志 | 默认记录请求开始、结束及经过过滤的请求正文 | [请求日志](../features/request-logging.md) |
 | RestTemplate | 开启，底层使用 OkHttp，开启 TraceId 透传和出站日志 | [远程调用](../features/remote.md) |
 
 ### HTTP 与文件功能
@@ -106,9 +106,6 @@ solo:
         api-error-code: 500
       request-logging:
         enabled: true
-        log-user-info: true
-        log-request-body: false
-        log-response-body: false
       user:
         enabled: true
       trace:
@@ -131,7 +128,7 @@ solo:
 | `swagger` | 开关、扫描包、文档标题、版本及联系人 |
 | `fastjson` | 字符集、媒体类型、日期格式、序列化与反序列化特性 |
 | `response` | 响应包装、分页转换、校验字段名和异常 HTTP 状态 |
-| `request-logging` | 正文开关、长度限制及字段、路径排除 |
+| `request-logging` | 入站日志总开关、长度限制及字段、路径排除 |
 
 ### 上下文与集成配置
 

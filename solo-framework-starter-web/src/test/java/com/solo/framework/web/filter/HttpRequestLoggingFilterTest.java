@@ -165,7 +165,8 @@ public class HttpRequestLoggingFilterTest {
             } catch (ServletException expected) {
                 assertSame(failure, expected);
             }
-            assertTrue(text(logs).contains("failureType=javax.servlet.ServletException"));
+            assertTrue(text(logs).contains("Http请求结束"));
+            assertFalse(text(logs).contains("failureType"));
             assertFalse(text(logs).contains("private-exception"));
         } finally {
             detach(logs);
@@ -229,12 +230,12 @@ public class HttpRequestLoggingFilterTest {
     }
 
     /**
-     * 方法、URI 及受保护正文排除生效，Advice 已记录的正文不会重复输出。
+     * 方法、URI 及受保护正文排除生效，转换后的正文直接进入结束日志。
      *
      * @throws Exception 请求调用失败时抛出
      */
     @Test
-    public void respectsExclusionsAndAdviceDeduplication() throws Exception {
+    public void respectsExclusionsAndLogsConvertedBody() throws Exception {
         // 准备本场景的输入和依赖，随后核对声明的返回与失败行为。
         SoloFrameworkWebRequestLoggingProperties properties = properties();
         properties.setExcludeUris(Collections.singletonList("/skip/**"));
@@ -251,8 +252,9 @@ public class HttpRequestLoggingFilterTest {
             assertTrue(logs.list.isEmpty());
             String body = "{\"number\":1,\"ordinary\":\"unique-marker\"}";
             mvc.perform(post("/json").contentType(MediaType.APPLICATION_JSON).content(body));
-            assertTrue(text(logs).contains("已记录转换后正文"));
-            assertFalse(text(logs).contains("unique-marker"));
+            assertEquals(1, logs.list.size());
+            assertTrue(text(logs).contains("body={"));
+            assertTrue(text(logs).contains("unique-marker"));
             MockHttpServletRequest encrypted = new MockHttpServletRequest("GET", "/protected");
             encrypted.setAttribute(SoloFrameworkWebRequestUtil.PROTECTED_BODY_ATTRIBUTE, true);
             int size = logs.list.size();
@@ -283,8 +285,13 @@ public class HttpRequestLoggingFilterTest {
                     .doFilter(
                             request,
                             response,
-                            (incoming, outgoing) -> incoming.startAsync(incoming, outgoing));
-            assertTrue(logs.list.isEmpty());
+                            (incoming, outgoing) -> {
+                                HttpRequestLoggingFilter.recordRequestStart(request);
+                                HttpRequestLoggingFilter.recordRequestStart(request);
+                                incoming.startAsync(incoming, outgoing);
+                            });
+            assertEquals(1, logs.list.size());
+            assertTrue(logs.list.get(0).getFormattedMessage().startsWith("Http请求开始"));
             MDC.put("traceId", "container-trace");
             MockAsyncContext async = (MockAsyncContext) request.getAsyncContext();
             for (AsyncListener listener : async.getListeners()) {
@@ -293,11 +300,12 @@ public class HttpRequestLoggingFilterTest {
             response.setStatus(503);
             async.complete();
             async.complete();
-            assertEquals(1, logs.list.size());
-            assertEquals("request-trace", logs.list.get(0).getMDCPropertyMap().get("traceId"));
+            assertEquals(2, logs.list.size());
+            assertTrue(logs.list.get(1).getFormattedMessage().startsWith("Http请求结束"));
+            assertEquals("request-trace", logs.list.get(1).getMDCPropertyMap().get("traceId"));
             assertEquals("container-trace", MDC.get("traceId"));
             assertTrue(text(logs).contains("status=503"));
-            assertTrue(text(logs).contains("异步超时"));
+            assertFalse(text(logs).contains("failureType"));
 
             // 初始接口排除结果在异步错误派发更换处理方法后仍有效。
             MockHttpServletRequest excluded = new MockHttpServletRequest("GET", "/excluded-async");
@@ -314,7 +322,7 @@ public class HttpRequestLoggingFilterTest {
                     HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE,
                     new HandlerMethod(new Endpoint(), Endpoint.class.getMethod("blocked")));
             ((MockAsyncContext) excluded.getAsyncContext()).complete();
-            assertEquals(1, logs.list.size());
+            assertEquals(2, logs.list.size());
         } finally {
             if (previous == null) {
                 MDC.clear();
@@ -368,9 +376,6 @@ public class HttpRequestLoggingFilterTest {
                 // 为自定义场景准备开关、长度及排除项。
                 if (custom) {
                     Map<String, Object> values = new HashMap<>();
-                    values.put("solo.framework.web.request-logging.log-user-info", "false");
-                    values.put("solo.framework.web.request-logging.log-request-body", "true");
-                    values.put("solo.framework.web.request-logging.log-response-body", "true");
                     values.put("solo.framework.web.request-logging.max-body-length", "512");
                     values.put("solo.framework.web.request-logging.max-cached-body-bytes", "1024");
                     values.put("solo.framework.web.request-logging.exclude-headers[0]", "X-Test");
@@ -392,9 +397,6 @@ public class HttpRequestLoggingFilterTest {
                 SoloFrameworkWebRequestLoggingProperties properties = context
                         .getBean(SoloFrameworkWebProperties.class).getRequestLogging();
                 assertTrue(properties.isEnabled());
-                assertEquals(! custom, properties.isLogUserInfo());
-                assertEquals(custom, properties.isLogRequestBody());
-                assertEquals(custom, properties.isLogResponseBody());
                 assertEquals(custom ? 512 : 20000, properties.getMaxBodyLength());
                 assertEquals(custom ? 1024 : 65536, properties.getMaxCachedBodyBytes());
                 if (custom) {
@@ -446,6 +448,7 @@ public class HttpRequestLoggingFilterTest {
                     WebConfig.class, SoloFrameworkWebRequestLoggingAutoConfiguration.class);
             context.refresh();
             assertFalse(context.containsBean("httpRequestLoggingFilterRegistration"));
+            assertFalse(context.containsBean("httpRequestLoggingStartInterceptor"));
             assertTrue(context.getBeansOfType(HttpBodyLoggingAdvice.class).isEmpty());
         }
     }
@@ -459,8 +462,6 @@ public class HttpRequestLoggingFilterTest {
         // 准备本场景的输入和依赖，随后核对声明的返回与失败行为。
         SoloFrameworkWebRequestLoggingProperties properties =
                 new SoloFrameworkWebRequestLoggingProperties();
-        properties.setLogRequestBody(true);
-        properties.setLogUserInfo(false);
         return properties;
     }
 

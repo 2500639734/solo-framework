@@ -121,7 +121,7 @@ public class FilterCompletionBoundariesTest {
     }
 
     /**
-     * 文件请求只读取查询串，用户信息开关覆盖存在和缺少用户两种状态。
+     * 文件请求只读取查询串，请求体为空时输出空值。
      *
      * @throws Exception 过滤链失败时抛出
      */
@@ -132,26 +132,25 @@ public class FilterCompletionBoundariesTest {
         user.setUserName("测试用户");
         SoloFrameworkUserContextHolder.setUser(user);
         SoloFrameworkWebRequestLoggingProperties config = config();
-        config.setLogUserInfo(true);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/multipart");
         request.setContentType("multipart/form-data");
         request.setQueryString("value=hello%20world&flag");
         new HttpRequestLoggingFilter(config)
-                .doFilter(request, new MockHttpServletResponse(), (incoming, response) -> {});
+                .doFilter(request, new MockHttpServletResponse(),
+                        (incoming, response) -> HttpRequestLoggingFilter.recordRequestStart(request));
         assertTrue(text().contains("hello world"));
         assertTrue(text().contains("integration-user"));
         SoloFrameworkUserContextHolder.clear();
-        config.setLogRequestBody(false);
         new HttpRequestLoggingFilter(config)
                 .doFilter(
                         new MockHttpServletRequest(),
                         new MockHttpServletResponse(),
                         (incoming, response) -> {});
-        assertTrue(text().contains("未启用"));
+        assertTrue(logs.list.get(logs.list.size() - 1).getFormattedMessage().endsWith("body="));
     }
 
     /**
-     * 异步错误保存类型，跨异步周期重新注册且已完成竞争只记录一次。
+     * 跨异步周期重新注册监听器，发生完成竞争时仅输出一条结束日志。
      *
      * @throws Exception 异步回调失败时抛出
      */
@@ -176,8 +175,8 @@ public class FilterCompletionBoundariesTest {
             listener.onComplete(new AsyncEvent(context));
         }
         assertEquals(2, logs.list.size());
-        assertTrue(text().contains("异步失败"));
-        assertTrue(text().contains("java.lang.IllegalArgumentException"));
+        assertFalse(text().contains("failureType"));
+        assertFalse(text().contains("java.lang.IllegalArgumentException"));
         MockHttpServletRequest race = spy(new MockHttpServletRequest("GET", "/registration-race"));
         AsyncContext completed = mock(AsyncContext.class);
         doReturn(true).when(race).isAsyncStarted();
@@ -215,6 +214,8 @@ public class FilterCompletionBoundariesTest {
         doThrow(new IllegalStateException("请求头不可用")).when(broken).getHeaderNames();
         LoggerContext context = logger.getLoggerContext();
         TurboFilter backend = mock(TurboFilter.class);
+        when(backend.decide(any(), eq(logger), eq(Level.INFO), startsWith("Http请求开始"), any(), any()))
+                .thenThrow(new IllegalStateException("开始日志不可用"));
         when(backend.decide(any(), eq(logger), eq(Level.WARN), anyString(), any(), any()))
                 .thenThrow(new IllegalStateException("日志后端失败"));
         context.addTurboFilter(backend);
@@ -224,7 +225,10 @@ public class FilterCompletionBoundariesTest {
                     .doFilter(
                             broken,
                             new MockHttpServletResponse(),
-                            (incoming, response) -> executed[0] = true);
+                            (incoming, response) -> {
+                                HttpRequestLoggingFilter.recordRequestStart((HttpServletRequest) incoming);
+                                executed[0] = true;
+                            });
             assertTrue(executed[0]);
         } finally {
             context.getTurboFilterList().remove(backend);
@@ -276,7 +280,6 @@ public class FilterCompletionBoundariesTest {
     private SoloFrameworkWebRequestLoggingProperties config() {
         SoloFrameworkWebRequestLoggingProperties properties =
                 new SoloFrameworkWebRequestLoggingProperties();
-        properties.setLogRequestBody(true);
         return properties;
     }
 

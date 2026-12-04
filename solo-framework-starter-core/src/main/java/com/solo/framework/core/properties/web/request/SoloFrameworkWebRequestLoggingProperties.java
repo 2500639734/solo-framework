@@ -22,21 +22,6 @@ public class SoloFrameworkWebRequestLoggingProperties {
     private boolean enabled = true;
 
     /**
-     * 是否打印用户信息（code、name） 默认: true
-     */
-    private boolean logUserInfo = true;
-
-    /**
-     * 是否记录转换后的请求体。
-     */
-    private boolean logRequestBody = false;
-
-    /**
-     * 是否记录 Controller 返回的响应体。
-     */
-    private boolean logResponseBody = false;
-
-    /**
      * 请求体与响应体日志最大字符数，非正值使用 20000。
      */
     private int maxBodyLength = 20000;

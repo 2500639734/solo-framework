@@ -150,25 +150,27 @@ public class FeatureSwitchIntegrationTest {
     }
 
     /**
-     * 默认配置下，实际 HTTP 请求完成后由 Filter 记录日志。
+     * 默认配置下，实际 HTTP 请求输出开始和结束日志，空正文显示空值。
      *
      * @throws Exception 应用启动或请求失败时抛出
      */
     @Test
-    public void recordsCompletedRequestByDefault() throws Exception {
+    public void recordsRequestStartAndEndByDefault() throws Exception {
         Logger logger = (Logger) LoggerFactory.getLogger(HttpRequestLoggingFilter.class);
         Level previousLevel = logger.getLevel();
-        CountDownLatch recorded = new CountDownLatch(1);
+        CountDownLatch recorded = new CountDownLatch(2);
         AppenderBase<ILoggingEvent> appender = new AppenderBase<ILoggingEvent>() {
 
             /**
-             * 等待目标请求的完成日志。
+             * 等待目标请求的开始和结束日志。
              *
              * @param event 日志事件
              */
             @Override
             protected void append(ILoggingEvent event) {
-                if (event.getFormattedMessage().contains("Filter请求完成, uri=/probe")) {
+                String message = event.getFormattedMessage();
+                if (message.startsWith("Http请求开始, uri=/probe")
+                        || (message.startsWith("Http请求结束, uri=/probe") && message.endsWith("body="))) {
                     recorded.countDown();
                 }
             }
@@ -176,7 +178,7 @@ public class FeatureSwitchIntegrationTest {
         };
 
         try (ServletWebServerApplicationContext context = start("")) {
-            // 捕获真实服务器处理完业务请求后的日志。
+            // 捕获真实服务器处理业务请求时的两条日志。
             logger.setLevel(Level.INFO);
             appender.start();
             logger.addAppender(appender);

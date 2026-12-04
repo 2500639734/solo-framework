@@ -1,12 +1,12 @@
 # 请求日志
 
-Web Starter 默认记录接口的请求元信息和耗时。请求正文、响应正文各有独立开关，默认关闭。需要记录正文时，可配置排除字段和长度限制。
+Web Starter 默认记录入站请求日志。使用 `enabled` 统一控制，可配置字段排除和请求体长度限制。
 
 ## 记录方式
 
-请求日志使用 Servlet Filter，在用户和 TraceId 过滤器之后执行。同步请求结束或异步请求完成时，记录 URI、请求方法、HTTP 状态、耗时、异常类型、请求头和参数。用户信息由 `log-user-info` 控制。
+MVC 路由匹配后、接口处理前输出 `Http请求开始`，有当前用户时附带用户代码和名称。同步请求结束或异步请求完成时输出 `Http请求结束`，包含 URI、请求方法、HTTP 状态、耗时、请求头、参数和请求体。
 
-请求正文与响应正文由消息处理组件记录，分别通过 `log-request-body` 和 `log-response-body` 控制，默认均为关闭。
+请求在 MVC 路由匹配前被拒绝或处理结束时，由 Servlet Filter 记录结束日志。
 
 ## 默认配置
 
@@ -16,9 +16,6 @@ solo:
     web:
       request-logging:
         enabled: true
-        log-user-info: true
-        log-request-body: false
-        log-response-body: false
         max-body-length: 20000
         max-cached-body-bytes: 65536
         exclude-headers: []
@@ -41,15 +38,7 @@ solo:
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
-| `enabled` | `true`，开启 | 请求元信息和正文日志的总开关 |
-
-### 记录内容
-
-| 配置项 | 默认值 | 说明 |
-| --- | --- | --- |
-| `log-user-info` | `true`，开启 | 记录当前用户代码和名称 |
-| `log-request-body` | `false`，关闭 | 记录转换后的请求正文 |
-| `log-response-body` | `false`，关闭 | 记录 Controller 返回对象 |
+| `enabled` | `true`，开启 | 控制请求开始和结束日志 |
 
 ### 长度与字段排除
 
@@ -65,27 +54,16 @@ solo:
 
 请求头副本会过滤标准 HTTP 头、浏览器相关前缀及常见凭证名称。参数和正文副本按字段规则过滤。
 
-## 请求完成日志
+## 日志示例
 
-Filter 在请求处理完成后记录一条日志。需要记录 JSON 请求正文时，设置 `log-request-body: true`。
-
-```yaml
-solo:
-  framework:
-    web:
-      request-logging:
-        log-request-body: true
-```
-
-完成日志覆盖参数绑定失败、MVC 拦截器拒绝和下游异常。异步请求在完成阶段记录一次，使用请求保存的 MDC，并恢复回调线程原有 MDC。
+结束日志覆盖参数绑定失败、MVC 拦截器拒绝和下游异常。异步请求在完成阶段记录一次，使用请求保存的 MDC，并恢复回调线程原有 MDC。
 
 ```text
-Filter请求完成, uri=/users, method=POST, status=200, duration=12ms, failureType=无, headers={}, params={}, body={...}
+Http请求开始, uri=/items, method=POST
+Http请求结束, uri=/items, method=POST, status=200, duration=12ms, headers={}, params={}, body={"quantity":1}
 ```
 
-`failureType` 表示传播到 Filter 的异常类型，MVC 已处理的错误通过最终 HTTP 状态体现。
-
-Filter 最多缓存 max-cached-body-bytes 指定的 JSON 字节数。超限时日志显示“请求体缓存已超限”，业务仍可读取完整正文。表单记录 Servlet 参数，文件上传记录查询参数。成功转换的正文由 Advice 记录后，Filter 会注明“已记录转换后正文”。
+无正文时显示 `body=`。表单记录 Servlet 参数，文件上传记录查询参数。消息转换成功时，结束日志使用 Advice 提供的请求正文副本。缺少该副本时，结束日志从最多 `max-cached-body-bytes` 字节的 JSON 缓存取值。缓存超限时显示“请求体缓存已超限”，业务仍可读取完整正文。
 
 参数绑定失败时，Filter 会根据接口输入模型过滤缓存中的 JSON，识别 Jackson、FastJSON 的字段名、别名及忽略规则。带有脱敏注解的输入字段会整体排除，无法确定输入模型时记录隐藏提示。
 
