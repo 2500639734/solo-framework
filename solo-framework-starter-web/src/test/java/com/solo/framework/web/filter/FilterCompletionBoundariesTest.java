@@ -117,11 +117,11 @@ public class FilterCompletionBoundariesTest {
         }
         assertTrue(logs.list.get(0).getFormattedMessage().contains("未完整读取"));
         assertTrue(logs.list.get(1).getFormattedMessage().contains("未完整读取"));
-        assertTrue(logs.list.get(2).getFormattedMessage().contains("body={}"));
+        assertTrue(logs.list.get(2).getFormattedMessage().endsWith("body = {}"));
     }
 
     /**
-     * 文件请求只读取查询串，请求体为空时输出空值。
+     * 文件请求只读取查询串，请求体为空时输出空对象。
      *
      * @throws Exception 过滤链失败时抛出
      */
@@ -146,7 +146,7 @@ public class FilterCompletionBoundariesTest {
                         new MockHttpServletRequest(),
                         new MockHttpServletResponse(),
                         (incoming, response) -> {});
-        assertTrue(logs.list.get(logs.list.size() - 1).getFormattedMessage().endsWith("body="));
+        assertTrue(logs.list.get(logs.list.size() - 1).getFormattedMessage().endsWith("body = {}"));
     }
 
     /**

@@ -161,7 +161,7 @@ public class HttpLoggingAndMaskTest {
             assertTrue(appender.list.get(0).getFormattedMessage().startsWith("Http请求开始"));
             String completed = appender.list.get(1).getFormattedMessage();
             assertTrue(completed.startsWith("Http请求结束"));
-            assertTrue(completed.contains("body={"));
+            assertTrue(completed.contains("body = {"));
             assertTrue(completed.contains("a****f"));
             assertFalse(completed.contains("private-example"));
             assertFalse(completed.contains("example-token"));
@@ -174,9 +174,9 @@ public class HttpLoggingAndMaskTest {
             assertTrue(appender.list.isEmpty());
             properties.setEnabled(true);
 
-            // 空正文保留空值，接口排除覆盖正常响应和异常响应。
+            // 空正文显示为空对象，接口排除覆盖正常响应和异常响应。
             mvc.perform(post("/echo").contentType(MediaType.APPLICATION_JSON).content(new byte[0]));
-            assertTrue(appender.list.get(1).getFormattedMessage().endsWith("body="));
+            assertTrue(appender.list.get(1).getFormattedMessage().endsWith("body = {}"));
             appender.list.clear();
             mvc.perform(post("/excluded").contentType(MediaType.APPLICATION_JSON).content(input));
             assertTrue(appender.list.isEmpty());

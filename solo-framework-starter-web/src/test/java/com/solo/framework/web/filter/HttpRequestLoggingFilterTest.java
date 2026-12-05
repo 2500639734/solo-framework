@@ -253,7 +253,7 @@ public class HttpRequestLoggingFilterTest {
             String body = "{\"number\":1,\"ordinary\":\"unique-marker\"}";
             mvc.perform(post("/json").contentType(MediaType.APPLICATION_JSON).content(body));
             assertEquals(1, logs.list.size());
-            assertTrue(text(logs).contains("body={"));
+            assertTrue(text(logs).contains("body = {"));
             assertTrue(text(logs).contains("unique-marker"));
             MockHttpServletRequest encrypted = new MockHttpServletRequest("GET", "/protected");
             encrypted.setAttribute(SoloFrameworkWebRequestUtil.PROTECTED_BODY_ATTRIBUTE, true);
