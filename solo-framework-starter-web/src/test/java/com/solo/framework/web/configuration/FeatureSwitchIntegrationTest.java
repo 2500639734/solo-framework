@@ -150,7 +150,7 @@ public class FeatureSwitchIntegrationTest {
     }
 
     /**
-     * 默认配置下，实际 HTTP 请求输出开始和结束日志，空正文显示空值。
+     * 默认配置下，实际 HTTP 请求输出开始和结束日志，空正文显示为空对象。
      *
      * @throws Exception 应用启动或请求失败时抛出
      */
@@ -170,7 +170,8 @@ public class FeatureSwitchIntegrationTest {
             protected void append(ILoggingEvent event) {
                 String message = event.getFormattedMessage();
                 if (message.startsWith("Http请求开始, uri=/probe")
-                        || (message.startsWith("Http请求结束, uri=/probe") && message.endsWith("body="))) {
+                        || (message.startsWith("Http请求结束, uri=/probe")
+                                && message.endsWith("body = {}"))) {
                     recorded.countDown();
                 }
             }

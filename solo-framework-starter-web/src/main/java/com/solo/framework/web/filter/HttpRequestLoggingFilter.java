@@ -290,7 +290,7 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
                 String body =
                         convertedBody instanceof String ? (String) convertedBody : cachedBody();
                 log.info(
-                        "Http请求结束, uri={}, method={}, status={}, duration={}ms, headers={}, params={}, body={}",
+                        "Http请求结束, uri={}, method={}, status={}, duration={}ms, headers={}, params={}, body = {}",
                         request.getRequestURI(),
                         request.getMethod(),
                         response.getStatus(),
@@ -300,7 +300,7 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
                                 properties.getExcludeHeaders(),
                                 properties.getMaxBodyLength()),
                         parameterLog,
-                        body);
+                        body.isEmpty() ? "{}" : body);
             } catch (Exception loggingFailure) {
                 warnLoggingFailure(loggingFailure);
             } finally {
