@@ -345,11 +345,8 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
             }
 
             byte[] content = cached.getContentAsByteArray();
-            if (content.length == 0) {
-                return cached.getContentLengthLong() > 0 ? "[请求体未完整读取]" : "";
-            }
-            if (! cached.getInputStream().isFinished()) {
-                return "[请求体未完整读取]";
+            if (content.length == 0 || ! cached.getInputStream().isFinished()) {
+                return "";
             }
 
             // 按请求字符集和目标方法元信息创建经过过滤的日志副本。
