@@ -11,6 +11,7 @@ import com.solo.framework.core.context.SoloFrameworkUserContextHolder;
 import com.solo.framework.core.properties.web.request.SoloFrameworkWebRequestLoggingProperties;
 import com.solo.framework.core.user.LoginUser;
 import com.solo.framework.web.annotation.NoRequestLogging;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import javax.servlet.*;
@@ -119,6 +120,51 @@ public class FilterCompletionBoundariesTest {
         assertTrue(logs.list.get(0).getFormattedMessage().endsWith("body = {}"));
         assertTrue(logs.list.get(1).getFormattedMessage().endsWith("body = {}"));
         assertTrue(logs.list.get(2).getFormattedMessage().endsWith("body = " + body));
+    }
+
+    /**
+     * 404 补读遵循日志缓存上限，读取失败时仍输出请求状态。
+     *
+     * @throws Exception 过滤链失败时抛出
+     */
+    @Test
+    public void boundsNotFoundBodyCaptureAndKeepsLoggingOnReadFailure() throws Exception {
+        SoloFrameworkWebRequestLoggingProperties config = config();
+        String body = "{\"value\":\"kept\"}";
+        byte[] content = body.getBytes(StandardCharsets.UTF_8);
+
+        // 恰好达到上限时仍可记录完整 JSON，超限时丢弃不完整副本。
+        for (int limit : new int[] {content.length, content.length - 1}) {
+            config.setMaxCachedBodyBytes(limit);
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/missing");
+            request.setContentType("application/json");
+            request.setContent(content);
+            request.setAttribute(
+                    HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE,
+                    new HandlerMethod(new Endpoint(), Endpoint.class.getMethod("body", Map.class)));
+            new HttpRequestLoggingFilter(config)
+                    .doFilter(request, new MockHttpServletResponse(), (incoming, response) -> {
+                        incoming.getInputStream().read();
+                        ((HttpServletResponse) response).setStatus(HttpServletResponse.SC_NOT_FOUND);
+                    });
+        }
+        assertTrue(logs.list.get(0).getFormattedMessage().endsWith("body = " + body));
+        assertTrue(logs.list.get(1).getFormattedMessage().endsWith("body = [请求体缓存已超限]"));
+
+        // 连接中断时仍记录 404 及已有参数。
+        MockHttpServletRequest failed = spy(new MockHttpServletRequest("POST", "/missing"));
+        failed.setContentType("application/json");
+        failed.addParameter("page", "1");
+        ServletInputStream unavailable = mock(ServletInputStream.class);
+        when(unavailable.read(any(byte[].class), anyInt(), anyInt()))
+                .thenThrow(new IOException("请求流不可用"));
+        doReturn(unavailable).when(failed).getInputStream();
+        new HttpRequestLoggingFilter(config)
+                .doFilter(failed, new MockHttpServletResponse(), (incoming, response) ->
+                        ((HttpServletResponse) response).setStatus(HttpServletResponse.SC_NOT_FOUND));
+        String failureLog = logs.list.get(2).getFormattedMessage();
+        assertTrue(failureLog.contains("status=404"));
+        assertTrue(failureLog.endsWith("params={\"page\":\"1\"}, body = {}"));
     }
 
     /**

@@ -280,10 +280,25 @@ public final class RequestLogFormatter {
             if (! known) {
                 return "[请求类型未知]";
             }
-            return format(
-                    mapper.readTree(new String(data, charset)),
-                    new ArrayList<>(excluded),
-                    maxLength);
+            return formatCachedJson(data, charset, new ArrayList<>(excluded), maxLength);
+        } catch (Exception | StackOverflowError e) {
+            return "[请求体无法记录]";
+        }
+    }
+
+    /**
+     * 格式化完整的 JSON 副本，按通用敏感字段与应用排除名单进行过滤。
+     *
+     * @param data 已缓存的完整 JSON
+     * @param charset 请求字符集
+     * @param excludedNames 配置排除字段
+     * @param maxLength 日志长度上限
+     * @return 经过过滤的日志副本或固定标记
+     */
+    public String formatCachedJson(
+            byte[] data, Charset charset, List<String> excludedNames, int maxLength) {
+        try {
+            return format(mapper.readTree(new String(data, charset)), excludedNames, maxLength);
         } catch (Exception | StackOverflowError e) {
             return "[请求体无法记录]";
         }

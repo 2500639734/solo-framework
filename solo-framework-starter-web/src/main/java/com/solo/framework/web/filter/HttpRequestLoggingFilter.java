@@ -164,17 +164,20 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
     }
 
     /**
-     * 提取容器参数，文件请求只解析查询串以避免提前触发文件读取。
+     * 提取查询和表单参数，普通文件请求只读取查询串。
      *
      * @param request 当前请求
+     * @param notFound 请求是否已返回 404
      * @return 参数副本
      * @throws IOException 查询字符串解码失败时抛出
      */
-    private Map<String, String> parameters(HttpServletRequest request) throws IOException {
-        // 普通参数使用容器副本，文件请求仅解析查询串。
+    private Map<String, String> parameters(HttpServletRequest request, boolean notFound)
+            throws IOException {
+        // 404 请求已经结束，可通过容器获取表单中的文本字段。
         String contentType = request.getContentType();
 
-        if (contentType == null || ! contentType.toLowerCase(Locale.ROOT).startsWith("multipart/")) {
+        if (notFound || contentType == null
+                || ! contentType.toLowerCase(Locale.ROOT).startsWith("multipart/")) {
             return SoloFrameworkWebRequestUtil.getRequestParams(request);
         }
 
@@ -272,7 +275,9 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
                 Map<String, String> headers = SoloFrameworkWebRequestUtil.getHeaderMap(request);
                 SoloFrameworkWebRequestUtil.removeExcludedNames(
                         headers, properties.getExcludeHeaders());
-                Map<String, String> params = parameters(request);
+                int status = response.getStatus();
+                boolean notFound = status == HttpServletResponse.SC_NOT_FOUND;
+                Map<String, String> params = parameters(request, notFound);
                 String parameterLog;
                 try {
                     List<String> excludedParams =
@@ -288,12 +293,12 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
                 Object convertedBody =
                         request.getAttribute(HttpBodyLoggingAdvice.REQUEST_BODY_LOG_VALUE_ATTRIBUTE);
                 String body =
-                        convertedBody instanceof String ? (String) convertedBody : cachedBody();
+                        convertedBody instanceof String ? (String) convertedBody : cachedBody(notFound);
                 log.info(
                         "Http请求结束, uri={}, method={}, status={}, duration={}ms, headers={}, params={}, body = {}",
                         request.getRequestURI(),
                         request.getMethod(),
-                        response.getStatus(),
+                        status,
                         TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
                         formatter.format(
                                 headers,
@@ -326,12 +331,13 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
         }
 
         /**
-         * 仅记录已经由业务完整读取且没有超限的 JSON 副本。
+         * 读取完整的 JSON 日志副本，404 请求允许限量补读。
          *
+         * @param notFound 请求是否已返回 404
          * @return 经过过滤的正文、空文本或固定标记
          * @throws IOException 容器无法提供输入流状态时抛出
          */
-        private String cachedBody() throws IOException {
+        private String cachedBody(boolean notFound) throws IOException {
             // 表单参数、文件及未缓存的正文不从请求流重新读取。
             if (! (request instanceof CachedRequest)) {
                 return "";
@@ -345,6 +351,19 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
             }
 
             byte[] content = cached.getContentAsByteArray();
+            if (notFound) {
+                // 请求已处理结束，补读仅用于 404 日志，并沿用同一个缓存上限。
+                try {
+                    cached.cacheRemainingBody(content.length);
+                } catch (IOException | IllegalStateException unavailableBody) {
+                    return "";
+                }
+                if (cached.overflow) {
+                    return "[请求体缓存已超限]";
+                }
+                content = cached.getContentAsByteArray();
+            }
+
             if (content.length == 0 || ! cached.getInputStream().isFinished()) {
                 return "";
             }
@@ -352,10 +371,15 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
             // 按请求字符集和目标方法元信息创建经过过滤的日志副本。
             // 缓存包装器已为未声明的字符集提供默认值，保持与业务读取一致。
             Charset charset = Charset.forName(cached.getCharacterEncoding());
+            Object handler = request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE);
+            if (notFound && ! (handler instanceof HandlerMethod)) {
+                return formatter.formatCachedJson(
+                        content, charset, properties.getExcludeParams(), properties.getMaxBodyLength());
+            }
             return formatter.formatCachedJson(
                     content,
                     charset,
-                    request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE),
+                    handler,
                     properties.getExcludeParams(),
                     properties.getMaxBodyLength());
         }
@@ -409,6 +433,7 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
      */
     private static class CachedRequest extends ContentCachingRequestWrapper {
 
+        private final int limit;
         private boolean overflow;
 
         /**
@@ -419,6 +444,29 @@ public class HttpRequestLoggingFilter extends OncePerRequestFilter {
          */
         private CachedRequest(HttpServletRequest request, int limit) {
             super(request, limit);
+            this.limit = limit;
+        }
+
+        /**
+         * 补读缓存剩余额度，再探测一个字节判断正文是否超限。
+         *
+         * @param cachedBytes 日志缓存中已有的字节数
+         * @throws IOException 读取请求流失败时抛出
+         */
+        private void cacheRemainingBody(int cachedBytes) throws IOException {
+            ServletInputStream input = getInputStream();
+            byte[] buffer = new byte[Math.min(limit, 4096)];
+            int remaining = limit - cachedBytes;
+
+            while (remaining > 0) {
+                int count = input.read(buffer, 0, Math.min(remaining, buffer.length));
+                if (count <= 0) {
+                    return;
+                }
+                remaining -= count;
+            }
+
+            input.read();
         }
 
         /**
