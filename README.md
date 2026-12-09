@@ -107,9 +107,7 @@ Solo Framework 采用标准的 Spring Boot Starter 接入方式。
 
 ## Solo Framework 应用案例
 
-基于 Solo Framework 开发的小程序
-
-扫码体验轻点记账小程序。
+基于 Solo Framework 开发的小程序，扫码体验轻点记账小程序。
 
 ![轻点记账小程序](tapBill.png)
 
