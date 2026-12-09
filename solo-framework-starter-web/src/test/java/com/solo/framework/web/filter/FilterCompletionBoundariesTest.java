@@ -87,16 +87,17 @@ public class FilterCompletionBoundariesTest {
     }
 
     /**
-     * 未读取及只读取部分正文时记录固定标记，默认字符集可完整解析缓存。
+     * 未读取及只读取部分正文时显示空对象，完整读取后显示正文。
      *
      * @throws Exception 过滤链失败时抛出
      */
     @Test
-    public void recordsIncompleteBodiesAndDefaultCharset() throws Exception {
+    public void logsBodyOnlyAfterCompleteRead() throws Exception {
+        String body = "{\"value\":\"kept\"}";
         for (int mode = 0; mode < 3; mode++) {
             MockHttpServletRequest request = new MockHttpServletRequest("POST", "/cached");
             request.setContentType("application/json");
-            request.setContent("{}".getBytes(StandardCharsets.UTF_8));
+            request.setContent(body.getBytes(StandardCharsets.UTF_8));
             request.setCharacterEncoding(mode == 2 ? "UTF-8" : null);
             request.setAttribute(
                     HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE,
@@ -115,9 +116,9 @@ public class FilterCompletionBoundariesTest {
                                 }
                             });
         }
-        assertTrue(logs.list.get(0).getFormattedMessage().contains("未完整读取"));
-        assertTrue(logs.list.get(1).getFormattedMessage().contains("未完整读取"));
-        assertTrue(logs.list.get(2).getFormattedMessage().endsWith("body = {}"));
+        assertTrue(logs.list.get(0).getFormattedMessage().endsWith("body = {}"));
+        assertTrue(logs.list.get(1).getFormattedMessage().endsWith("body = {}"));
+        assertTrue(logs.list.get(2).getFormattedMessage().endsWith("body = " + body));
     }
 
     /**
