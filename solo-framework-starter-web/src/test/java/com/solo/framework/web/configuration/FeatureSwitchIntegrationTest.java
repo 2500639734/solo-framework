@@ -18,6 +18,7 @@ import com.solo.framework.web.configuration.web.swagger.SoloFrameworkWebSwaggerA
 import com.solo.framework.web.controller.SoloFrameworkDefaultController;
 import com.solo.framework.web.filter.HttpRequestLoggingFilter;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -27,6 +28,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.After;
 import org.junit.Before;
@@ -194,6 +196,95 @@ public class FeatureSwitchIntegrationTest {
     }
 
     /**
+     * 404 结束日志覆盖 JSON、查询串和表单，并按字段排除规则过滤内容。
+     *
+     * @throws Exception 应用启动或请求失败时抛出
+     */
+    @Test
+    public void logsParametersAndBodyWhenRouteIsMissing() throws Exception {
+        String path = "/missing-log-route";
+        String yaml = "solo:\n  framework:\n    web:\n"
+                + "      request-logging:\n        exclude-params: [customPrivate]\n";
+        Logger logger = (Logger) LoggerFactory.getLogger(HttpRequestLoggingFilter.class);
+        Level previousLevel = logger.getLevel();
+        LinkedBlockingQueue<String> records = new LinkedBlockingQueue<>();
+        AppenderBase<ILoggingEvent> appender = new AppenderBase<ILoggingEvent>() {
+
+            /**
+             * 收集未匹配路由的结束日志。
+             *
+             * @param event 日志事件
+             */
+            @Override
+            protected void append(ILoggingEvent event) {
+                String message = event.getFormattedMessage();
+                if (message.startsWith("Http请求结束, uri=" + path + ",")) {
+                    records.add(message);
+                }
+            }
+
+        };
+
+        try (ServletWebServerApplicationContext context = start(yaml)) {
+            logger.setLevel(Level.INFO);
+            appender.start();
+            logger.addAppender(appender);
+
+            // JSON 请求同时携带查询参数，嵌套凭证及配置排除字段不进入日志。
+            assertEquals(404, postStatus(context, path + "?page=2", "application/json",
+                    "{\"filter\":{\"name\":\"visible\",\"password\":\"hidden\"},"
+                            + "\"customPrivate\":\"hidden\"}"));
+            String json = records.poll(5, TimeUnit.SECONDS);
+            assertNotNull(json);
+            assertTrue(json.contains("params={\"page\":\"2\"}"));
+            assertTrue(json.endsWith("body = {\"filter\":{\"name\":\"visible\"}}"));
+
+            // 查询串和 URL 编码表单的字段同时写入 params。
+            assertEquals(404, postStatus(context, path + "?page=3",
+                    "application/x-www-form-urlencoded", "name=form+value&token=hidden"));
+            String form = records.poll(5, TimeUnit.SECONDS);
+            assertNotNull(form);
+            assertTrue(form.contains("\"page\":\"3\""));
+            assertTrue(form.contains("\"name\":\"form value\""));
+            assertTrue(form.endsWith("body = {}"));
+            assertFalse(form.contains("hidden"));
+
+            // Multipart 表单仅记录容器解析出的文本字段，文件数据留在请求中。
+            String multipart = "--log-test\r\nContent-Disposition: form-data; name=\"name\""
+                    + "\r\n\r\npart value\r\n--log-test\r\n"
+                    + "Content-Disposition: form-data; name=\"file\"; filename=\"test.txt\""
+                    + "\r\nContent-Type: text/plain\r\n\r\nfile-only\r\n--log-test--\r\n";
+            assertEquals(404, postStatus(context, path, "multipart/form-data; boundary=log-test",
+                    multipart));
+            String multipartLog = records.poll(5, TimeUnit.SECONDS);
+            assertNotNull(multipartLog);
+            assertTrue(multipartLog.contains("params={\"name\":\"part value\"}"));
+            assertFalse(multipartLog.contains("file-only"));
+
+            assertEquals(404, status(context, path + "?page=4"));
+            String query = records.poll(5, TimeUnit.SECONDS);
+            assertNotNull(query);
+            assertTrue(query.endsWith("params={\"page\":\"4\"}, body = {}"));
+
+            // 空 JSON 请求保留空对象，非法 JSON 只记录固定提示。
+            assertEquals(404, postStatus(context, path, "application/json", ""));
+            String empty = records.poll(5, TimeUnit.SECONDS);
+            assertNotNull(empty);
+            assertTrue(empty.endsWith("body = {}"));
+
+            assertEquals(404, postStatus(context, path, "application/json", "{\"password\":"));
+            String malformed = records.poll(5, TimeUnit.SECONDS);
+            assertNotNull(malformed);
+            assertTrue(malformed.endsWith("body = [请求体无法记录]"));
+            assertFalse(malformed.contains("password"));
+        } finally {
+            logger.detachAppender(appender);
+            logger.setLevel(previousLevel);
+            appender.stop();
+        }
+    }
+
+    /**
      * 开启国际化后，消息源、会话语言解析器和切换接口可用。
      *
      * @throws Exception 应用启动或请求失败时抛出
@@ -287,6 +378,35 @@ public class FeatureSwitchIntegrationTest {
     private int status(ServletWebServerApplicationContext context, String path) throws Exception {
         HttpURLConnection connection = connection(context, path);
         try {
+            return connection.getResponseCode();
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    /**
+     * 发送指定媒体类型的 POST 请求并返回状态。
+     *
+     * @param context 当前应用上下文
+     * @param path 请求路径
+     * @param contentType 正文媒体类型
+     * @param body 请求正文
+     * @return HTTP 状态码
+     * @throws Exception 请求失败时抛出
+     */
+    private int postStatus(
+            ServletWebServerApplicationContext context, String path, String contentType, String body)
+            throws Exception {
+        HttpURLConnection connection = connection(context, path);
+        try {
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("Content-Type", contentType);
+            connection.setDoOutput(true);
+            byte[] content = body.getBytes(StandardCharsets.UTF_8);
+            connection.setFixedLengthStreamingMode(content.length);
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(content);
+            }
             return connection.getResponseCode();
         } finally {
             connection.disconnect();

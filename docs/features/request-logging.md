@@ -65,6 +65,8 @@ Http请求结束, uri=/items, method=POST, status=200, duration=12ms, headers={}
 
 无正文或正文未完整读取时显示 `body = {}`。表单记录 Servlet 参数，文件上传记录查询参数。消息转换成功时，结束日志使用 Advice 提供的请求正文副本。缺少该副本时，结束日志从最多 `max-cached-body-bytes` 字节的 JSON 缓存取值。缓存超限时显示“请求体缓存已超限”，业务仍可读取完整正文。
 
+返回 404 时，`params` 记录容器可读取的查询参数和表单文本字段，`body` 可在现有缓存上限内补读 JSON。未匹配到 Controller 时，JSON 根据通用敏感字段名单和 `exclude-params` 过滤。文件内容不进入日志。
+
 参数绑定失败时，Filter 会根据接口输入模型过滤缓存中的 JSON，识别 Jackson、FastJSON 的字段名、别名及忽略规则。带有脱敏注解的输入字段会整体排除，无法确定输入模型时记录隐藏提示。
 
 ## 字段与接口排除
